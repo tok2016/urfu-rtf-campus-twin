@@ -229,7 +229,7 @@ public class RuntimeTransformController : MonoBehaviour
         _additionalHandle.isDraggingHandle.AddListener(target.OnRotate);
 
         _transformHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
-        _additionalHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
+        //_additionalHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
     }
 
     /// <summary>
@@ -241,7 +241,7 @@ public class RuntimeTransformController : MonoBehaviour
         _additionalHandle.isDraggingHandle.RemoveAllListeners();
 
         _transformHandle.endedDraggingHandle.RemoveAllListeners();
-        _additionalHandle.endedDraggingHandle.RemoveAllListeners();
+        //_additionalHandle.endedDraggingHandle.RemoveAllListeners();
     }
 
     /// <summary>

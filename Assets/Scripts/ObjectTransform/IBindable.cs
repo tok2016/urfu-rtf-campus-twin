@@ -22,13 +22,13 @@ public interface IBindable : IHandleable
     /// <summary>
     /// Находит под объектом (в направлении локального пространства) поверхность.
     /// </summary>
-    /// <param name="localScale">Масштаб родительского объекта.</param>
+    /// <param name="parent">Родительский объект.</param>
     /// <param name="surfaceLayers">Слои поверхности, на которых объект может находиться.</param>
     /// <returns>
     /// Поверхность с нормалью и Transform.
     /// Если поверхность не найдена, возвращает пустой Transform и нулевой вектор нормали.
     /// </returns>
-    public Surface GetNearestSurface(Vector3 localScale, LayerMask surfaceLayers);
+    public Surface GetNearestSurface(Transform parent, LayerMask surfaceLayers);
 
     /// <summary>
     /// Совершает действия при вращении объекта.

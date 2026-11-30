@@ -121,6 +121,9 @@ public class DraggableObject : MonoBehaviour, IDraggable
         }
         else
         {
+            var command = FormTransformCommand();
+            CommandManager.ExecuteCommand(command);
+
             _prevPosition = transform.position;
             _prevRotation = transform.rotation;
             _prevScale = transform.localScale;
@@ -140,7 +143,7 @@ public class DraggableObject : MonoBehaviour, IDraggable
     /// </summary>
     public void OnMove()
     {
-        var surface = _binding.GetNearestSurface(transform.localScale, SurfaceLayers);
+        var surface = _binding.GetNearestSurface(transform, SurfaceLayers);
 
         if(surface.transform)
         {
@@ -195,6 +198,37 @@ public class DraggableObject : MonoBehaviour, IDraggable
         var localPosition = new Vector3(bindingSize.x * direction.x, 0, bindingSize.z * direction.y);
 
         return transform.TransformPoint(localPosition);
+    }
+
+    public void SetTransformValue(TransformValue transformValue)
+    {
+        transform.position = transformValue.position;
+        transform.rotation = transformValue.rotation;
+        transform.localScale = transformValue.localScale;
+
+        OnMove();
+    }
+
+    public TransformCommand FormTransformCommand()
+    {
+        var bindingCommand = _binding.FormTransformCommand();
+
+        var prevTransform = new TransformValue(
+            _prevPosition,
+            transform.localPosition,
+            _prevRotation,
+            transform.localRotation,
+            _prevScale
+        );
+
+        var targetTransform = new TransformValue(transform);
+
+        var command = new TransformCommand(this, prevTransform, targetTransform);
+
+        bindingCommand.Executed += command.Execute;
+        bindingCommand.Undone += command.Undo;
+
+        return bindingCommand;
     }
 
     /// <summary>

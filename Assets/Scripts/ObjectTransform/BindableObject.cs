@@ -16,6 +16,7 @@ public class BindableObject : MonoBehaviour, IBindable
 
     public Transform ObjectTransform => transform;
     public ITransformable ObjectToTransform {  get; private set; }
+    [SerializeField] private Transform _testSphere;
 
     private void Awake()
     {
@@ -26,7 +27,7 @@ public class BindableObject : MonoBehaviour, IBindable
     {
         _child = transform.GetChild(0);
         _startChildScale = _collider.bounds.size;
-        _prevRotation = transform.rotation;
+        _prevRotation = transform.localRotation;
         _prevChildPosition = _child?.localPosition ?? Vector3.zero;
     }
 
@@ -44,12 +45,12 @@ public class BindableObject : MonoBehaviour, IBindable
     {
         if(isIntersecting)
         {
-            transform.rotation = _prevRotation;
+            transform.localRotation = _prevRotation;
             if(_child) _child.localPosition = _prevChildPosition;
         }
         else
         {
-            _prevRotation = transform.rotation;
+            _prevRotation = transform.localRotation;
             _prevChildPosition = _child?.localPosition ?? Vector3.zero;
         }
     }
@@ -69,14 +70,17 @@ public class BindableObject : MonoBehaviour, IBindable
             hit.transform != surface.transform && hit.transform != transform);
     }
 
-    public Surface GetNearestSurface(Vector3 localScale, LayerMask surfaceLayers)
+    public Surface GetNearestSurface(Transform parent, LayerMask surfaceLayers)
     {
+        if (!parent)
+            return new Surface(Vector3.zero, null);
+
         RaycastHit wallBoxHit;
         Physics.Raycast(
-            _collider.bounds.center, 
-            -transform.up, 
+            transform.TransformPoint(_collider.center), 
+            -parent.up, 
             out wallBoxHit,
-            _startChildScale.y * localScale.y,
+            _startChildScale.y * parent.localScale.y,
             surfaceLayers);
 
         return new Surface(wallBoxHit.normal, wallBoxHit.transform);
@@ -101,8 +105,49 @@ public class BindableObject : MonoBehaviour, IBindable
         _collider.center = _child.localPosition;
     }
 
+    public void SetTransformValue(TransformValue transformValue)
+    {
+        transform.localRotation = transformValue.localRotation;
+
+        if (_child != null)
+        {
+            _child.localPosition = transformValue.localPosition;
+            _collider.center = _child.localPosition;
+        }
+    }
+
+    public TransformCommand FormTransformCommand()
+    {
+        var prevTransform = new TransformValue(
+            transform.position, 
+            _prevChildPosition, 
+            transform.rotation,
+            _prevRotation, 
+            transform.localScale
+        );
+
+        var targetTransform = new TransformValue(
+            transform.position,
+            _child?.localPosition ?? _prevChildPosition,
+            transform.rotation,
+            transform.localRotation,
+            transform.localScale
+        );
+
+        return new TransformCommand(this, prevTransform, targetTransform);
+    }
+
     public Vector3 GetCurrentGlobalScale(Vector3 parentLocalScale) =>
         new Vector3(_startChildScale.x * parentLocalScale.x,
             _startChildScale.y * parentLocalScale.y,
             _startChildScale.z * parentLocalScale.z);
+
+    private void OnDrawGizmos()
+    {
+        if (_collider && transform.parent)
+        {
+            Gizmos.color = Color.green;
+            Gizmos.DrawRay(transform.TransformPoint(_collider.center), transform.up);
+        }
+    }
 }

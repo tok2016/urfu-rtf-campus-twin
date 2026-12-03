@@ -13,12 +13,27 @@ public class ObjectPicker : MonoBehaviour
     [Header("Pick input")]
     [SerializeField] private InputActionReference _selectAction;
     [SerializeField] private InputActionReference _dragAction;
+    [SerializeField] private float _minShiftToDrag = 0.1f;
 
     [Header("Pick layers")]
     [SerializeField] private LayerMask _layersToSelect;
     [SerializeField] private LayerMask _handlersMask;
 
     private ITransformable _transformable;
+    private ITransformable Transformable 
+    { 
+        get 
+        {
+            return _transformable;
+        }
+        
+        set 
+        {
+            _transformable = value;
+        } 
+    }
+
+    private Vector2 _startMousePosition;
 
     void Update()
     {
@@ -59,21 +74,21 @@ public class ObjectPicker : MonoBehaviour
     {
         if (_selectAction.action.IsPressed())
         {
-            if (_transformable?.ObjectToDrag != null)
+            if (Transformable?.ObjectToDrag != null)
             {
                 RaycastHit hit;
                 var hitted = Physics.Raycast(
                     Camera.main.ScreenPointToRay(_dragAction.action.ReadValue<Vector2>()),
                     out hit,
                     _rayMaxDistance,
-                    _transformable.ObjectToDrag.SurfaceLayers | _handlersMask);
+                    Transformable.ObjectToDrag.SurfaceLayers | _handlersMask);
 
                 if (hitted 
                     && Constants.Instance.DoesHaveTheLayer(
-                        _transformable.ObjectToDrag.SurfaceLayers, 
+                        Transformable.ObjectToDrag.SurfaceLayers, 
                         hit.transform.gameObject.layer)
                     )
-                    _transformable.ObjectToDrag.Drag(hit.point, new Surface(hit.normal, hit.transform));
+                    Transformable.ObjectToDrag.Drag(hit.point, new Surface(hit.normal, hit.transform));
             }
         }
     }
@@ -92,13 +107,15 @@ public class ObjectPicker : MonoBehaviour
                 _rayMaxDistance,
                 _layersToSelect);
 
+            ReleaseCurrentObject();
+
             if (hitted)
             {
                 var handleable = hit.transform.GetComponent<IHandleable>();
-                _transformable = handleable?.ObjectToTransform;
+                Transformable = handleable?.ObjectToTransform;
+
+                _startMousePosition = _dragAction.action.ReadValue<Vector2>();
             }
-            else
-                ReleaseCurrentObject();
         }
     }
 
@@ -113,16 +130,20 @@ public class ObjectPicker : MonoBehaviour
 
     /// <summary>
     /// Выбирает объект и удаляет ссылку на него, чтобы его не перетаскивали.
+    /// Вызывает остановку объекта, если курсор мыши был значительно перемещён.
     /// </summary>
     private void SelectCurrentObject()
     {
-        if (_transformable != null)
+        if (Transformable != null)
         {
-            _transformable.OnTransformStop();
-            ObjectSelected?.Invoke(_transformable);
+            var mousePosDiff = _startMousePosition - _dragAction.action.ReadValue<Vector2>();
+            if (mousePosDiff.magnitude > _minShiftToDrag)
+                Transformable.OnTransformStop();
+
+            ObjectSelected?.Invoke(Transformable);
         }
 
-        _transformable = null;
+        Transformable = null;
     }
 
     /// <summary>
@@ -130,9 +151,7 @@ public class ObjectPicker : MonoBehaviour
     /// </summary>
     private void ReleaseCurrentObject()
     {
-        _transformable?.OnTransformStop();
-        _transformable = null;
-
+        Transformable = null;
         ObjectReleased?.Invoke();
     }
 
@@ -142,7 +161,8 @@ public class ObjectPicker : MonoBehaviour
     /// <param name="newObject">Новый объект, который нужно выбрать.</param>
     private void OnObjectPasted(ITransformable newObject)
     {
-        _transformable = newObject;
+        Transformable = newObject;
+        _startMousePosition = _dragAction.action.ReadValue<Vector2>();
         SelectCurrentObject();
     }
 

@@ -21,5 +21,5 @@ public interface IHandleable
     /// Создаёт команду трансформации для буфера.
     /// </summary>
     /// <returns>Команда трансформации для буфера.</returns>
-    public TransformCommand FormTransformCommand();
+    public Command FormTransformCommand();
 }

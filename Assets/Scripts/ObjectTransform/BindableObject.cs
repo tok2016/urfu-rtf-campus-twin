@@ -23,27 +23,27 @@ public class BindableObject : MonoBehaviour, IBindable
         Initialize(GetComponent<BoxCollider>(), transform.GetComponentInParent<ITransformable>());
     }
 
-    void Start()
-    {
-        _child = transform.GetChild(0);
-        _startChildScale = _collider.bounds.size;
-        _prevRotation = transform.localRotation;
-        _prevChildPosition = _child?.localPosition ?? Vector3.zero;
-    }
-
     public void Initialize(BoxCollider collider, ITransformable objectToTransform)
     {
         _collider = collider;
         ObjectToTransform = objectToTransform;
+        _startChildScale = _collider.bounds.size;
+    }
+
+    private void OnEnable()
+    {
+        _child = transform.GetChild(0);
+        _prevRotation = transform.localRotation;
+        _prevChildPosition = _child?.localPosition ?? Vector3.zero;
     }
 
     /// <summary>
     /// Возвращает объекту предыдущее значение угла поворота, если при прикращении вращения он пересекается с другими объектам.
     /// </summary>
-    /// <param name="isIntersecting">Пересекается ли объект с другими или нет.</param>
-    public void OnRelease(bool isIntersecting)
+    /// <param name="isStable">Стабильно ли положение объекта.</param>
+    public void OnRelease(bool isStable)
     {
-        if(isIntersecting)
+        if(!isStable)
         {
             transform.localRotation = _prevRotation;
             if(_child) _child.localPosition = _prevChildPosition;
@@ -57,7 +57,7 @@ public class BindableObject : MonoBehaviour, IBindable
 
     public bool CheckIntersection(Surface surface, Vector3 localScale)
     {
-        if (surface.transform == null)
+        if (surface.transform == null || !_collider)
             return true;
 
         var objectsHits = Physics.OverlapBox(
@@ -72,7 +72,7 @@ public class BindableObject : MonoBehaviour, IBindable
 
     public Surface GetNearestSurface(Transform parent, LayerMask surfaceLayers)
     {
-        if (!parent)
+        if (!parent || !_collider)
             return new Surface(Vector3.zero, null);
 
         RaycastHit wallBoxHit;
@@ -114,9 +114,12 @@ public class BindableObject : MonoBehaviour, IBindable
             _child.localPosition = transformValue.localPosition;
             _collider.center = _child.localPosition;
         }
+
+        _prevRotation = transform.localRotation;
+        _prevChildPosition = _child?.localPosition ?? Vector3.zero;
     }
 
-    public TransformCommand FormTransformCommand()
+    public Command FormTransformCommand()
     {
         var prevTransform = new TransformValue(
             transform.position, 
@@ -141,13 +144,4 @@ public class BindableObject : MonoBehaviour, IBindable
         new Vector3(_startChildScale.x * parentLocalScale.x,
             _startChildScale.y * parentLocalScale.y,
             _startChildScale.z * parentLocalScale.z);
-
-    private void OnDrawGizmos()
-    {
-        if (_collider && transform.parent)
-        {
-            Gizmos.color = Color.green;
-            Gizmos.DrawRay(transform.TransformPoint(_collider.center), transform.up);
-        }
-    }
 }

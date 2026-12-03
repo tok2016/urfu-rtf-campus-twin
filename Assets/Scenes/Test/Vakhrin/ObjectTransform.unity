@@ -1708,6 +1708,7 @@ MonoBehaviour:
   _rayMaxDistance: 1000
   _selectAction: {fileID: 8173119953419252836, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _dragAction: {fileID: -2904741767390185879, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  _minShiftToDrag: 0.5
   _layersToSelect:
     serializedVersion: 2
     m_Bits: 512
@@ -1754,9 +1755,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1400501053}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 203a034dcfb7d6d4b912d9b41223b41c, type: 3}
+  m_Script: {fileID: 11500000, guid: 8afd3cb50f5d9f44ab9f71976efaa0f0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CommandManager
+  m_EditorClassIdentifier: Assembly-CSharp::CommandBuffer
   _undoAction: {fileID: -5584705551787853073, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _redoAction: {fileID: -2712256852820883311, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _undoEditorAction: {fileID: -3009349721388015755, guid: 052faaac586de48259a63d0c4782560b, type: 3}

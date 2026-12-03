@@ -9,7 +9,7 @@ public class ObjectBuffer : MonoBehaviour
 {
     [SerializeField] private InputActionReference _copyInput, _pasteInput, _duplicateInput, _deleteInput;
 
-    public static Action<ITransformable> ObjectPasted;
+    public static Action<ITransformable> ObjectPasted, ObjectPasteCanceled;
     public static Action ObjectDeleted;
 
     private ITransformable _objectToCopy, _objectToPaste;
@@ -94,6 +94,10 @@ public class ObjectBuffer : MonoBehaviour
             anglesPerCircle += neighbourAngle % 360 == 0 ? 1 : 0;
             neighbourAngle += 360 / anglesPerCircle;
 
+            var command = new InstantiateCommand(transformable);
+            command.Undone += () => ObjectPasteCanceled?.Invoke(_objectToCopy);
+            CommandBuffer.ExecuteCommand(command);
+
             ObjectPasted?.Invoke(transformable);
         }
     }
@@ -108,10 +112,12 @@ public class ObjectBuffer : MonoBehaviour
             if (_objectToPaste == _objectToCopy)
                 _objectToPaste = null;
 
-            Destroy(_objectToCopy.ObjectTransform.gameObject);
+            var command = new DeleteCommand(_objectToCopy);
+            command.Executed += () => ObjectPasteCanceled?.Invoke(_objectToCopy);
+            CommandBuffer.ExecuteCommand(command);
 
             ObjectDeleted?.Invoke();
-            _objectToCopy = null;            
+            _objectToCopy = null;
         }
     }
 

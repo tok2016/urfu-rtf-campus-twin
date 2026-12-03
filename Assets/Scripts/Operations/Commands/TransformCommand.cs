@@ -1,12 +1,7 @@
-using System;
-using UnityEngine;
-
-public class TransformCommand : ICommand
+public class TransformCommand : Command
 {
     private IHandleable _objectToTransform;
     private TransformValue _prevTransform, _targetTransform;
-
-    public Action Executed, Undone;
 
     public TransformCommand(IHandleable objectToTransform, TransformValue prevTransformValue, TransformValue targetTransformValue)
     {
@@ -15,15 +10,15 @@ public class TransformCommand : ICommand
         _targetTransform = targetTransformValue;
     }
 
-    public void Execute()
+    public override void Execute()
     {
         _objectToTransform.SetTransformValue(_targetTransform);
-        Executed?.Invoke();
+        base.Execute();
     }
 
-    public void Undo()
+    public override void Undo()
     {
         _objectToTransform.SetTransformValue(_prevTransform);
-        Undone?.Invoke();
+        base.Undo();
     }
 }

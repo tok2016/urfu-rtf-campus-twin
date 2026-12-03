@@ -92,6 +92,7 @@ public class RuntimeTransformController : MonoBehaviour
 
         ObjectPicker.ObjectSelected += AttachTarget;
         ObjectPicker.ObjectReleased += DetachTarget;
+        ObjectBuffer.ObjectPasteCanceled += OnObjectPasteCancel;
     }
 
     /// <summary>
@@ -195,6 +196,7 @@ public class RuntimeTransformController : MonoBehaviour
 
         ObjectPicker.ObjectSelected -= AttachTarget;
         ObjectPicker.ObjectReleased -= DetachTarget;
+        ObjectBuffer.ObjectPasteCanceled -= OnObjectPasteCancel;
     }
 
     /// <summary>
@@ -250,5 +252,11 @@ public class RuntimeTransformController : MonoBehaviour
     private void OnHandleGrabEnd()
     {
         _currentTarget?.OnTransformStop();
+    }
+
+    private void OnObjectPasteCancel(ITransformable pastedObject) 
+    {
+        if (pastedObject == _currentTarget)
+            DetachTarget();
     }
 }

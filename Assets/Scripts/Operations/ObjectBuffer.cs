@@ -1,37 +1,41 @@
 using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// Реализует буффер объектов: копирование, вставка, дублирование, удаление.
 /// </summary>
-public class ObjectBuffer : MonoBehaviour
+public static class ObjectBuffer
 {
-    [SerializeField] private InputActionReference _copyInput, _pasteInput, _duplicateInput, _deleteInput;
-
     public static Action<ITransformable> ObjectPasted, ObjectPasteCanceled;
-    public static Action ObjectDeleted;
+    public static Action ObjectDeleted, BufferCleared, ObjectCopied;
 
-    private ITransformable _objectToCopy, _objectToPaste;
-    private float neighbourAngle = 0;
-    private int startAnglesPerCircle, anglesPerCircle = 3;
+    private static ITransformable _objectToCopy, _objectToPaste;
 
-    private void OnEnable()
+    private static ITransformable ObjectToPaste
     {
-        ObjectPicker.ObjectSelected += OnObjectSelect;
-        ObjectPicker.ObjectReleased += OnObjectRelease;
+        get
+        {
+            return _objectToPaste;
+        }
+        set
+        {
+            _objectToPaste = value;
 
-        _copyInput.action.performed += OnCopyClick;
-        _pasteInput.action.performed += OnPasteClick;
-        _duplicateInput.action.performed += OnDuplicateClick;
-        _deleteInput.action.performed += OnDeleteClick;
+            if (value == null)
+                BufferCleared?.Invoke();
+            else
+                ObjectCopied?.Invoke();
+        }
     }
+
+    private static float s_NeighbourAngle = 0;
+    private static int s_StartAnglesPerCircle, s_AnglesPerCircle = 3;
 
     /// <summary>
     /// Сохраняет ссылку на объект, который можно скопировать, когда он выбран.
     /// </summary>
     /// <param name="objectToCopy">Объект, который можно скопировать.</param>
-    public void OnObjectSelect(ITransformable objectToCopy)
+    public static void OnObjectSelect(ITransformable objectToCopy)
     {
         _objectToCopy = objectToCopy;
     }
@@ -39,81 +43,117 @@ public class ObjectBuffer : MonoBehaviour
     /// <summary>
     /// Сбрасывает ссылку на объект, делая невозможным его копирование при отпускании.
     /// </summary>
-    public void OnObjectRelease()
+    public static void OnObjectRelease()
     {
         _objectToCopy = null;
-        anglesPerCircle = startAnglesPerCircle;
-        neighbourAngle = 0;
+        s_AnglesPerCircle = s_StartAnglesPerCircle;
+        s_NeighbourAngle = 0;
     }
 
     /// <summary>
     /// Копирует выбранный объект и мохраняет ссылку на него, чтобы потом его вставить.
     /// </summary>
-    public void OnCopyClick()
+    public static void Copy()
     {
-        _objectToPaste = _objectToCopy;
+        ObjectToPaste = _objectToCopy;
     }
-
-    public void OnCopyClick(InputAction.CallbackContext context) => OnCopyClick();
 
     /// <summary>
     /// Вставляет скопированный объект.
     /// </summary>
-    public void OnPasteClick()
+    public static void Paste()
     {
-        PasteObject(_objectToPaste);
+        PasteObject(ObjectToPaste);
     }
 
-    public void OnPasteClick(InputAction.CallbackContext context) => OnPasteClick();
+    public static void PasteToPlace(Vector2 mousePosition)
+    {
+        PasteObject(ObjectToPaste, mousePosition);
+    }
 
     /// <summary>
     /// Дублирует выбранный объект.
     /// </summary>
-    public void OnDuplicateClick()
+    public static void Duplicate()
     {
         PasteObject(_objectToCopy);
     }
-
-    public void OnDuplicateClick(InputAction.CallbackContext context) => OnDuplicateClick();
 
     /// <summary>
     /// Вставляет копию переданного объекта рядом с ним в разных направлениях относительно оригинала.
     /// </summary>
     /// <param name="objectToPaste">Объект, чья копия будет создана и размещена.</param>
-    private void PasteObject(ITransformable objectToPaste)
+    private static void PasteObject(ITransformable objectToPaste)
     {
         if (objectToPaste != null)
         {
-            var objectToInstantiate = objectToPaste.ObjectTransform;
-            var direction = new Vector2(Mathf.Cos(neighbourAngle), Mathf.Sin(neighbourAngle));
+            var direction = new Vector2(Mathf.Cos(s_NeighbourAngle), Mathf.Sin(s_NeighbourAngle));
             var targetPosition = objectToPaste.GetNeighbourPosition(direction);
 
-            var copy = Instantiate(objectToInstantiate, targetPosition, objectToInstantiate.rotation);
-            var transformable = copy.GetComponent<ITransformable>();
+            InstantiatePastedObject(objectToPaste, targetPosition);
 
-            anglesPerCircle += neighbourAngle % 360 == 0 ? 1 : 0;
-            neighbourAngle += 360 / anglesPerCircle;
-
-            var command = new InstantiateCommand(transformable);
-            command.Undone += () => ObjectPasteCanceled?.Invoke(_objectToCopy);
-            CommandBuffer.ExecuteCommand(command);
-
-            ObjectPasted?.Invoke(transformable);
+            s_AnglesPerCircle += s_NeighbourAngle % 360 == 0 ? 1 : 0;
+            s_NeighbourAngle += 360 / s_AnglesPerCircle;
         }
+    }
+
+    private static void PasteObject(ITransformable objectToPaste, Vector2 mousePosition)
+    {
+        if(objectToPaste != null)
+        {
+            if (objectToPaste.ObjectToDrag != null)
+            {
+                RaycastHit hit;
+                var hitted = Physics.Raycast(
+                    Camera.main.ScreenPointToRay(mousePosition),
+                    out hit,
+                    1000,
+                    objectToPaste.ObjectToDrag.SurfaceLayers
+                );
+
+                if (hitted)
+                {
+                    var transformable = InstantiatePastedObject(objectToPaste, hit.point);
+                    transformable.ObjectToDrag.Drag(hit.point, new Surface(hit.normal, hit.transform));
+                    transformable.ObjectToDrag.OnTransformStop();
+                }
+                else
+                    PasteObject(objectToPaste);
+            }
+            else
+                PasteObject(objectToPaste);
+        }
+    }
+
+    private static ITransformable InstantiatePastedObject(ITransformable objectToPaste, Vector3 targetPosition)
+    {
+        if (objectToPaste == null) return null;
+
+        var objectToInstantiate = objectToPaste.ObjectTransform;
+        var copy = MonoBehaviour.Instantiate(objectToInstantiate, targetPosition, objectToInstantiate.rotation);
+        var transformable = copy.GetComponent<ITransformable>();
+
+        var command = new InstantiateCommand(transformable);
+        command.Undone += () => OnPasteCancel(transformable);
+        CommandBuffer.ExecuteCommand(command);
+
+        ObjectPasted?.Invoke(transformable);
+
+        return transformable;
     }
 
     /// <summary>
     /// Удаляет выбранный объект.
     /// </summary>
-    public void OnDeleteClick()
+    public static void Delete()
     {
         if (_objectToCopy != null)
         {
-            if (_objectToPaste == _objectToCopy)
-                _objectToPaste = null;
+            if (ObjectToPaste == _objectToCopy)
+                ObjectToPaste = null;
 
             var command = new DeleteCommand(_objectToCopy);
-            command.Executed += () => ObjectPasteCanceled?.Invoke(_objectToCopy);
+            command.Executed += () => OnPasteCancel(_objectToCopy);
             CommandBuffer.ExecuteCommand(command);
 
             ObjectDeleted?.Invoke();
@@ -121,16 +161,14 @@ public class ObjectBuffer : MonoBehaviour
         }
     }
 
-    public void OnDeleteClick(InputAction.CallbackContext context) => OnDeleteClick();
-
-    private void OnDisable()
+    private static void OnPasteCancel(ITransformable pastedObject)
     {
-        ObjectPicker.ObjectSelected -= OnObjectSelect;
-        ObjectPicker.ObjectReleased -= OnObjectRelease;
+        if (pastedObject == _objectToCopy)
+            _objectToCopy = null;
 
-        _copyInput.action.performed -= OnCopyClick;
-        _pasteInput.action.performed -= OnPasteClick;
-        _duplicateInput.action.performed -= OnDuplicateClick;
-        _deleteInput.action.performed -= OnDeleteClick;
+        if (pastedObject == ObjectToPaste)
+            ObjectToPaste = null;
+
+        ObjectPasteCanceled?.Invoke(pastedObject);
     }
 }

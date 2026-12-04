@@ -34,6 +34,8 @@ public class DraggableObject : MonoBehaviour, IDraggable
     private Vector3 _prevScale, _prevPosition;
     private Quaternion _prevRotation;
 
+    private float _minShiftToStore = 0.1f;
+
     private bool _isStable = false;
     public bool IsStable
     {
@@ -126,7 +128,7 @@ public class DraggableObject : MonoBehaviour, IDraggable
             transform.rotation = _prevRotation;
             transform.localScale = _prevScale;
         }
-        else
+        else if((_prevPosition - transform.position).magnitude > _minShiftToStore)
         {
             var command = FormTransformCommand();
             CommandBuffer.ExecuteCommand(command);

@@ -12,8 +12,8 @@ public class ObjectPicker : MonoBehaviour
 
     [Header("Pick input")]
     [SerializeField] private InputActionReference _selectAction;
-    [SerializeField] private InputActionReference _dragAction;
-    [SerializeField] private float _minShiftToDrag = 0.1f;
+    [SerializeField] private InputActionReference _dragAction, _contextAction;
+    [SerializeField] private UIPointer _uiPointer;
 
     [Header("Pick layers")]
     [SerializeField] private LayerMask _layersToSelect;
@@ -33,8 +33,6 @@ public class ObjectPicker : MonoBehaviour
         } 
     }
 
-    private Vector2 _startMousePosition;
-
     void Update()
     {
         if (IsInteractingWithHandlers()) return;
@@ -48,6 +46,9 @@ public class ObjectPicker : MonoBehaviour
     {
         ObjectBuffer.ObjectPasted += OnObjectPasted;
         ObjectBuffer.ObjectDeleted += OnObjectDeleted;
+
+        ObjectSelected += ObjectBuffer.OnObjectSelect;
+        ObjectReleased += ObjectBuffer.OnObjectRelease;
     }
 
     /// <summary>
@@ -98,23 +99,23 @@ public class ObjectPicker : MonoBehaviour
     /// </summary>
     private void CheckSelection()
     {
-        if (_selectAction.action.WasPerformedThisFrame())
+        if (_selectAction.action.WasPerformedThisFrame() || _contextAction.action.WasPerformedThisFrame())
         {
+            if (_uiPointer && _uiPointer.IsPointingToUI(_dragAction.action.ReadValue<Vector2>()))
+                return;
+
             RaycastHit hit;
             var hitted = Physics.Raycast(
                 Camera.main.ScreenPointToRay(_dragAction.action.ReadValue<Vector2>()),
                 out hit,
-                _rayMaxDistance,
-                _layersToSelect);
-
+                _rayMaxDistance);
+            
             ReleaseCurrentObject();
 
             if (hitted)
             {
                 var handleable = hit.transform.GetComponent<IHandleable>();
                 Transformable = handleable?.ObjectToTransform;
-
-                _startMousePosition = _dragAction.action.ReadValue<Vector2>();
             }
         }
     }
@@ -124,7 +125,7 @@ public class ObjectPicker : MonoBehaviour
     /// </summary>
     private void CheckSelectionRelease()
     {
-        if (_selectAction.action.WasCompletedThisFrame())
+        if (_selectAction.action.WasCompletedThisFrame() || _contextAction.action.WasPerformedThisFrame())
             SelectCurrentObject();   
     }
 
@@ -136,10 +137,7 @@ public class ObjectPicker : MonoBehaviour
     {
         if (Transformable != null)
         {
-            var mousePosDiff = _startMousePosition - _dragAction.action.ReadValue<Vector2>();
-            if (mousePosDiff.magnitude > _minShiftToDrag)
-                Transformable.OnTransformStop();
-
+            Transformable.OnTransformStop();
             ObjectSelected?.Invoke(Transformable);
         }
 
@@ -162,7 +160,6 @@ public class ObjectPicker : MonoBehaviour
     private void OnObjectPasted(ITransformable newObject)
     {
         Transformable = newObject;
-        _startMousePosition = _dragAction.action.ReadValue<Vector2>();
         SelectCurrentObject();
     }
 
@@ -178,5 +175,8 @@ public class ObjectPicker : MonoBehaviour
     {
         ObjectBuffer.ObjectPasted -= OnObjectPasted;
         ObjectBuffer.ObjectDeleted -= OnObjectDeleted;
+
+        ObjectSelected -= ObjectBuffer.OnObjectSelect;
+        ObjectReleased -= ObjectBuffer.OnObjectRelease;
     }
 }

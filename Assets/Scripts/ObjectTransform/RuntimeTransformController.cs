@@ -1,20 +1,19 @@
 using RuntimeHandle;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// Контролирует взаимодействие с RuntimeTransformHandle - внутриигровое гизмо для трансформации объектов.
 /// </summary>
 public class RuntimeTransformController : MonoBehaviour
 {
+    [Header("Handler types inputs")]
+    [SerializeField] private CommandInputAction _positionInput;
+    [SerializeField] private CommandInputAction _rotationInput, _scaleInput;
+
     [Header("Transform handlers")]
     [SerializeField] private RuntimeTransformHandle _transformHandle;
     [SerializeField] private RuntimeTransformHandle _additionalHandle;
-
-    [Header("Handle type hot keys")]
-    [SerializeField] private InputActionReference _positionButton;
-    [SerializeField] private InputActionReference _rotationButton, _scaleButton;
 
     private ITransformable _currentTarget;
 
@@ -86,9 +85,9 @@ public class RuntimeTransformController : MonoBehaviour
 
     private void OnEnable()
     {
-        _positionButton.action.performed += SetPositionType;
-        _rotationButton.action.performed += SetRotationType;
-        _scaleButton.action.performed += SetScaleType;
+        _positionInput.AddListener(SetPositionType);
+        _rotationInput.AddListener(SetRotationType);
+        _scaleInput.AddListener(SetScaleType);
 
         ObjectPicker.ObjectSelected += AttachTarget;
         ObjectPicker.ObjectReleased += DetachTarget;
@@ -158,22 +157,12 @@ public class RuntimeTransformController : MonoBehaviour
     }
 
     /// <summary>
-    /// Меняет тип трансформации на перемещение.
-    /// </summary>
-    public void SetPositionType(InputAction.CallbackContext context) => SetPositionType();
-
-    /// <summary>
     /// Меняет тип трансформации на вращение.
     /// </summary>
     public void SetRotationType()
     {
         TransformType = HandleType.ROTATION;
     }
-
-    /// <summary>
-    /// Меняет тип трансформации на вращение.
-    /// </summary>
-    public void SetRotationType(InputAction.CallbackContext context) => SetRotationType();
 
     /// <summary>
     /// Меняет тип трансформации на масштабирование.
@@ -183,16 +172,11 @@ public class RuntimeTransformController : MonoBehaviour
         TransformType = HandleType.SCALE;
     }
 
-    /// <summary>
-    /// Меняет тип трансформации на масштабирование.
-    /// </summary>
-    public void SetScaleType(InputAction.CallbackContext context) => SetScaleType();
-
     private void OnDisable()
     {
-        _positionButton.action.performed -= SetPositionType;
-        _rotationButton.action.performed -= SetRotationType;
-        _scaleButton.action.performed -= SetScaleType;
+        _positionInput.RemoveListener(SetPositionType);
+        _rotationInput.RemoveListener(SetRotationType);
+        _scaleInput.RemoveListener(SetScaleType);
 
         ObjectPicker.ObjectSelected -= AttachTarget;
         ObjectPicker.ObjectReleased -= DetachTarget;

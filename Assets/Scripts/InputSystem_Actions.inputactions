@@ -235,6 +235,16 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "ContextMenu",
+                    "type": "Button",
+                    "id": "2d59564f-81d7-4f8f-a45c-54f8d0494ac3",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -974,6 +984,28 @@
                     "action": "RedoEditor",
                     "isComposite": false,
                     "isPartOfComposite": true
+                },
+                {
+                    "name": "",
+                    "id": "149e6892-1cc6-4702-97f3-5873bd8a391c",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "ContextMenu",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "00cf3893-fb38-48d9-81da-7003d8876b58",
+                    "path": "<Touchscreen>/touch*/Press",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Touch",
+                    "action": "ContextMenu",
+                    "isComposite": false,
+                    "isPartOfComposite": false
                 }
             ]
         },

@@ -321,6 +321,16 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""ContextMenu"",
+                    ""type"": ""Button"",
+                    ""id"": ""2d59564f-81d7-4f8f-a45c-54f8d0494ac3"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -1060,6 +1070,28 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""action"": ""RedoEditor"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""149e6892-1cc6-4702-97f3-5873bd8a391c"",
+                    ""path"": ""<Mouse>/rightButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""ContextMenu"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""00cf3893-fb38-48d9-81da-7003d8876b58"",
+                    ""path"": ""<Touchscreen>/touch*/Press"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Touch"",
+                    ""action"": ""ContextMenu"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         },
@@ -1678,6 +1710,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         m_Player_Redo = m_Player.FindAction("Redo", throwIfNotFound: true);
         m_Player_UndoEditor = m_Player.FindAction("UndoEditor", throwIfNotFound: true);
         m_Player_RedoEditor = m_Player.FindAction("RedoEditor", throwIfNotFound: true);
+        m_Player_ContextMenu = m_Player.FindAction("ContextMenu", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1794,6 +1827,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Redo;
     private readonly InputAction m_Player_UndoEditor;
     private readonly InputAction m_Player_RedoEditor;
+    private readonly InputAction m_Player_ContextMenu;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1898,6 +1932,10 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @RedoEditor => m_Wrapper.m_Player_RedoEditor;
         /// <summary>
+        /// Provides access to the underlying input action "Player/ContextMenu".
+        /// </summary>
+        public InputAction @ContextMenu => m_Wrapper.m_Player_ContextMenu;
+        /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
         public InputActionMap Get() { return m_Wrapper.m_Player; }
@@ -1992,6 +2030,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @RedoEditor.started += instance.OnRedoEditor;
             @RedoEditor.performed += instance.OnRedoEditor;
             @RedoEditor.canceled += instance.OnRedoEditor;
+            @ContextMenu.started += instance.OnContextMenu;
+            @ContextMenu.performed += instance.OnContextMenu;
+            @ContextMenu.canceled += instance.OnContextMenu;
         }
 
         /// <summary>
@@ -2072,6 +2113,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @RedoEditor.started -= instance.OnRedoEditor;
             @RedoEditor.performed -= instance.OnRedoEditor;
             @RedoEditor.canceled -= instance.OnRedoEditor;
+            @ContextMenu.started -= instance.OnContextMenu;
+            @ContextMenu.performed -= instance.OnContextMenu;
+            @ContextMenu.canceled -= instance.OnContextMenu;
         }
 
         /// <summary>
@@ -2533,6 +2577,13 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnRedoEditor(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "ContextMenu" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnContextMenu(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

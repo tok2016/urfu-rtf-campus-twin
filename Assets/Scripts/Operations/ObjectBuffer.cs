@@ -6,11 +6,12 @@ using UnityEngine;
 /// </summary>
 public static class ObjectBuffer
 {
-    public static Action<ITransformable> ObjectPasted, ObjectPasteCanceled;
-    public static Action ObjectDeleted, BufferCleared, ObjectCopied;
+    public static event Action<ITransformable> ObjectPasted, ObjectPasteCanceled;
+    public static event Action ObjectDeleted, BufferCleared, ObjectCopied;
 
     private static ITransformable _objectToCopy, _objectToPaste;
 
+    /// <value>Скопированный объект.</value>
     private static ITransformable ObjectToPaste
     {
         get
@@ -35,7 +36,7 @@ public static class ObjectBuffer
     /// Сохраняет ссылку на объект, который можно скопировать, когда он выбран.
     /// </summary>
     /// <param name="objectToCopy">Объект, который можно скопировать.</param>
-    public static void OnObjectSelect(ITransformable objectToCopy)
+    public static void OnObjectSelected(ITransformable objectToCopy)
     {
         _objectToCopy = objectToCopy;
     }
@@ -43,7 +44,7 @@ public static class ObjectBuffer
     /// <summary>
     /// Сбрасывает ссылку на объект, делая невозможным его копирование при отпускании.
     /// </summary>
-    public static void OnObjectRelease()
+    public static void OnObjectReleased()
     {
         _objectToCopy = null;
         s_AnglesPerCircle = s_StartAnglesPerCircle;
@@ -59,13 +60,17 @@ public static class ObjectBuffer
     }
 
     /// <summary>
-    /// Вставляет скопированный объект.
+    /// Вставляет скопированный объект рядом с оригиналом.
     /// </summary>
     public static void Paste()
     {
         PasteObject(ObjectToPaste);
     }
 
+    /// <summary>
+    /// Вставляет скопированный объект в переданное место экрана, на ту же поверхность, на какой оригинал может быть размещён.
+    /// </summary>
+    /// <param name="mousePosition">Позиция мыши на экране, куда будет вставлен скопированный объект.</param>
     public static void PasteToPlace(Vector2 mousePosition)
     {
         PasteObject(ObjectToPaste, mousePosition);
@@ -97,6 +102,14 @@ public static class ObjectBuffer
         }
     }
 
+    /// <summary>
+    /// Вставляет копию переданного объекта в указанное место экрана.
+    /// Размещает объект на поверхность, на которой оригинал может стоять.
+    /// Автоматически привязывает объект к ближайшей поверхности.
+    /// Если поверхность не обнаружена, размещает рядом с оригиналом.
+    /// </summary>
+    /// <param name="objectToPaste">Объект, чья копия будет создана и размещена.</param>
+    /// <param name="mousePosition">Позиция на экране, под которой будет размещён объект.</param>
     private static void PasteObject(ITransformable objectToPaste, Vector2 mousePosition)
     {
         if(objectToPaste != null)
@@ -125,11 +138,17 @@ public static class ObjectBuffer
         }
     }
 
+    /// <summary>
+    /// Создаёт копию переданного объекта и размещает её в указанное место.
+    /// </summary>
+    /// <param name="objectToPaste">Объект, чья копия будет создана.</param>
+    /// <param name="targetPosition">Позиция, где объект будет создан.</param>
+    /// <returns>Копия переданного объекта.</returns>
     private static ITransformable InstantiatePastedObject(ITransformable objectToPaste, Vector3 targetPosition)
     {
         if (objectToPaste == null) return null;
 
-        var objectToInstantiate = objectToPaste.ObjectTransform;
+        var objectToInstantiate = objectToPaste.Transform;
         var copy = MonoBehaviour.Instantiate(objectToInstantiate, targetPosition, objectToInstantiate.rotation);
         var transformable = copy.GetComponent<ITransformable>();
 
@@ -161,6 +180,10 @@ public static class ObjectBuffer
         }
     }
 
+    /// <summary>
+    /// Очищает буфер, если создание объекта, который есть в буфере, отменяется. 
+    /// </summary>
+    /// <param name="pastedObject">Отменённый объект.</param>
     private static void OnPasteCancel(ITransformable pastedObject)
     {
         if (pastedObject == _objectToCopy)

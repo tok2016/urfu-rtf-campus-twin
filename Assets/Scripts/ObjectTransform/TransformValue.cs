@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// Данные о трансформации объекта: его глобальных и локальных позиции, вращения и размера.
+/// </summary>
 public struct TransformValue
 {
     public TransformValue(Transform transform)
@@ -11,12 +14,12 @@ public struct TransformValue
         localScale = transform.localScale;
     }
 
-    public TransformValue(Vector3 position, Vector3 localPosition, Quaternion rotationEuler, Quaternion localRotationEuler, Vector3 localScale)
+    public TransformValue(Vector3 position, Vector3 localPosition, Quaternion rotation, Quaternion localRotation, Vector3 localScale)
     {
         this.position = position;
         this.localPosition = localPosition;
-        this.rotation = rotationEuler;
-        this.localRotation = localRotationEuler;
+        this.rotation = rotation;
+        this.localRotation = localRotation;
         this.localScale = localScale;
     }
 

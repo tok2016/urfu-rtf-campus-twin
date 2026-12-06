@@ -14,7 +14,7 @@ public class BindableObject : MonoBehaviour, IBindable
     private Vector3 _startChildScale;
     private Vector3 _prevChildPosition;
 
-    public Transform ObjectTransform => transform;
+    public Transform Transform => transform;
     public ITransformable ObjectToTransform {  get; private set; }
     [SerializeField] private Transform _testSphere;
 

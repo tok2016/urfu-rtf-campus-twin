@@ -20,4 +20,9 @@ public interface IDraggable : ITransformable
     /// </summary>
     /// <param name="bindableObject">Object that binds to surface.</param>
     public void Initialize(BindableObject bindableObject);
+
+    /// <summary>
+    /// Выполняет действия, когда перетаскивание остановлено.
+    /// </summary>
+    public void OnDragStop();
 }

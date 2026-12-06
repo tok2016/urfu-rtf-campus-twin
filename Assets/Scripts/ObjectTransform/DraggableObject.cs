@@ -34,8 +34,6 @@ public class DraggableObject : MonoBehaviour, IDraggable
     private Vector3 _prevScale, _prevPosition;
     private Quaternion _prevRotation;
 
-    private float _minShiftToStore = 0.1f;
-
     private bool _isStable = false;
     public bool IsStable
     {
@@ -51,7 +49,7 @@ public class DraggableObject : MonoBehaviour, IDraggable
         }
     }
 
-    public Transform ObjectTransform => transform;
+    public Transform Transform => transform;
 
     public ITransformable ObjectToTransform => this;
     public IDraggable ObjectToDrag => this;
@@ -115,12 +113,17 @@ public class DraggableObject : MonoBehaviour, IDraggable
         IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
     }
 
+    public void OnDragStop()
+    {
+        _prevTarget = null;
+    }
+
     /// <summary>
     /// Отменяет трансформацию, если объект был отпущен, когда он пересекается с другими или не размещён на поверхности.
     /// </summary>
     public void OnTransformStop()
     {
-        _prevTarget = null;
+        OnDragStop();
 
         if (!IsStable)
         {
@@ -128,7 +131,7 @@ public class DraggableObject : MonoBehaviour, IDraggable
             transform.rotation = _prevRotation;
             transform.localScale = _prevScale;
         }
-        else if((_prevPosition - transform.position).magnitude > _minShiftToStore)
+        else
         {
             var command = FormTransformCommand();
             CommandBuffer.ExecuteCommand(command);
@@ -239,6 +242,9 @@ public class DraggableObject : MonoBehaviour, IDraggable
             startAxisScale * Constants.Instance.MaxObjectScale
         );
 
+    /// <summary>
+    /// Проверяет стабильность положения объекта.
+    /// </summary>
     private void CheckStability()
     {
         if (!_binding)

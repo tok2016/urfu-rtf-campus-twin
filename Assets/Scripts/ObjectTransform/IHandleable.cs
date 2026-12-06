@@ -9,7 +9,7 @@ public interface IHandleable
     public ITransformable ObjectToTransform { get; }
 
     /// <value>Transform объекта.</value>
-    public Transform ObjectTransform { get; }
+    public Transform Transform { get; }
 
     /// <summary>
     /// Меняет позицию, вращение и масштаб объекта на переданные значения.

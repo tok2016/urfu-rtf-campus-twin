@@ -5,10 +5,11 @@ using UnityEngine.InputSystem;
 public class ObjectPicker : MonoBehaviour
 {
     [SerializeField] private float _rayMaxDistance = 1000;
+    [SerializeField] private float _minShiftToStop = 0.1f;
     private bool _wasHoveredOnHandler = false;
 
-    public static Action<ITransformable> ObjectSelected;
-    public static Action ObjectReleased;
+    public static event Action<ITransformable> ObjectSelected;
+    public static event Action ObjectReleased;
 
     [Header("Pick input")]
     [SerializeField] private InputActionReference _selectAction;
@@ -16,8 +17,9 @@ public class ObjectPicker : MonoBehaviour
     [SerializeField] private UIPointer _uiPointer;
 
     [Header("Pick layers")]
-    [SerializeField] private LayerMask _layersToSelect;
     [SerializeField] private LayerMask _handlersMask;
+
+    private Vector2 _startMousePosition;
 
     private ITransformable _transformable;
     private ITransformable Transformable 
@@ -46,9 +48,6 @@ public class ObjectPicker : MonoBehaviour
     {
         ObjectBuffer.ObjectPasted += OnObjectPasted;
         ObjectBuffer.ObjectDeleted += OnObjectDeleted;
-
-        ObjectSelected += ObjectBuffer.OnObjectSelect;
-        ObjectReleased += ObjectBuffer.OnObjectRelease;
     }
 
     /// <summary>
@@ -116,6 +115,7 @@ public class ObjectPicker : MonoBehaviour
             {
                 var handleable = hit.transform.GetComponent<IHandleable>();
                 Transformable = handleable?.ObjectToTransform;
+                _startMousePosition = _dragAction.action.ReadValue<Vector2>();
             }
         }
     }
@@ -137,7 +137,12 @@ public class ObjectPicker : MonoBehaviour
     {
         if (Transformable != null)
         {
-            Transformable.OnTransformStop();
+            var currentMousePosition = _dragAction.action.ReadValue<Vector2>();
+
+            Transformable.ObjectToDrag?.OnDragStop();
+            if((_startMousePosition - currentMousePosition).magnitude > _minShiftToStop)
+                Transformable.OnTransformStop();
+
             ObjectSelected?.Invoke(Transformable);
         }
 
@@ -161,6 +166,7 @@ public class ObjectPicker : MonoBehaviour
     {
         Transformable = newObject;
         SelectCurrentObject();
+        _startMousePosition = _dragAction.action.ReadValue<Vector2>();
     }
 
     /// <summary>
@@ -175,8 +181,5 @@ public class ObjectPicker : MonoBehaviour
     {
         ObjectBuffer.ObjectPasted -= OnObjectPasted;
         ObjectBuffer.ObjectDeleted -= OnObjectDeleted;
-
-        ObjectSelected -= ObjectBuffer.OnObjectSelect;
-        ObjectReleased -= ObjectBuffer.OnObjectRelease;
     }
 }

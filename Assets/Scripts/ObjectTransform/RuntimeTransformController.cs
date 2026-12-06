@@ -7,11 +7,6 @@ using UnityEngine;
 /// </summary>
 public class RuntimeTransformController : MonoBehaviour
 {
-    [Header("Handler types inputs")]
-    [SerializeField] private CommandInputAction _positionInput;
-    [SerializeField] private CommandInputAction _rotationInput, _scaleInput;
-
-    [Header("Transform handlers")]
     [SerializeField] private RuntimeTransformHandle _transformHandle;
     [SerializeField] private RuntimeTransformHandle _additionalHandle;
 
@@ -85,10 +80,6 @@ public class RuntimeTransformController : MonoBehaviour
 
     private void OnEnable()
     {
-        _positionInput.AddListener(SetPositionType);
-        _rotationInput.AddListener(SetRotationType);
-        _scaleInput.AddListener(SetScaleType);
-
         ObjectPicker.ObjectSelected += AttachTarget;
         ObjectPicker.ObjectReleased += DetachTarget;
         ObjectBuffer.ObjectPasteCanceled += OnObjectPasteCancel;
@@ -120,8 +111,8 @@ public class RuntimeTransformController : MonoBehaviour
         else
         {
             _currentTarget = target;
-            _transformHandle.target = _currentTarget.ObjectTransform;
-            _additionalHandle.target = _currentTarget.ObjectTransform.GetChild(0);
+            _transformHandle.target = _currentTarget.Transform;
+            _additionalHandle.target = _currentTarget.Transform.GetChild(0);
 
             _transformHandle.gameObject.SetActive(true);
             _additionalHandle.gameObject.SetActive(_transformHandle.gameObject.activeInHierarchy && TransformType == HandleType.ROTATION);
@@ -174,10 +165,6 @@ public class RuntimeTransformController : MonoBehaviour
 
     private void OnDisable()
     {
-        _positionInput.RemoveListener(SetPositionType);
-        _rotationInput.RemoveListener(SetRotationType);
-        _scaleInput.RemoveListener(SetScaleType);
-
         ObjectPicker.ObjectSelected -= AttachTarget;
         ObjectPicker.ObjectReleased -= DetachTarget;
         ObjectBuffer.ObjectPasteCanceled -= OnObjectPasteCancel;

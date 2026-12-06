@@ -37,10 +37,10 @@ public interface IBindable : IHandleable
     public void OnRotate(Vector3 surfaceNormal);
 
     /// <summary>
-    /// Assigns main dependencies.
+    /// Назначает необходимые зависимости.
     /// </summary>
-    /// <param name="collider">Box collider of object.</param>
-    /// <param name="objectToTransform">Object to move and scale.</param>
+    /// <param name="collider">Кубический коллайдер для объекта.</param>
+    /// <param name="objectToTransform">Объект, который будет перемещаться и масштабироваться.</param>
     public void Initialize(BoxCollider collider, ITransformable objectToTransform);
 
     /// <summary>

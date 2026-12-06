@@ -14,44 +14,50 @@ public class BindableObject : MonoBehaviour, IBindable
     private Vector3 _startChildScale;
     private Vector3 _prevChildPosition;
 
-    public Transform ObjectTransform => transform;
+    public Transform Transform => transform;
     public ITransformable ObjectToTransform {  get; private set; }
+    [SerializeField] private Transform _testSphere;
 
     private void Awake()
     {
-        _collider = GetComponent<BoxCollider>();
-        ObjectToTransform = transform.GetComponentInParent<ITransformable>();
+        Initialize(GetComponent<BoxCollider>(), transform.GetComponentInParent<ITransformable>());
     }
 
-    void Start()
+    public void Initialize(BoxCollider collider, ITransformable objectToTransform)
+    {
+        _collider = collider;
+        ObjectToTransform = objectToTransform;
+        _startChildScale = _collider.bounds.size;
+    }
+
+    private void OnEnable()
     {
         _child = transform.GetChild(0);
-        _startChildScale = _collider.bounds.size;
-        _prevRotation = transform.rotation;
+        _prevRotation = transform.localRotation;
         _prevChildPosition = _child?.localPosition ?? Vector3.zero;
     }
 
     /// <summary>
     /// Возвращает объекту предыдущее значение угла поворота, если при прикращении вращения он пересекается с другими объектам.
     /// </summary>
-    /// <param name="isIntersecting">Пересекается ли объект с другими или нет.</param>
-    public void OnRelease(bool isIntersecting)
+    /// <param name="isStable">Стабильно ли положение объекта.</param>
+    public void OnRelease(bool isStable)
     {
-        if(isIntersecting)
+        if(!isStable)
         {
-            transform.rotation = _prevRotation;
+            transform.localRotation = _prevRotation;
             if(_child) _child.localPosition = _prevChildPosition;
         }
         else
         {
-            _prevRotation = transform.rotation;
+            _prevRotation = transform.localRotation;
             _prevChildPosition = _child?.localPosition ?? Vector3.zero;
         }
     }
 
     public bool CheckIntersection(Surface surface, Vector3 localScale)
     {
-        if (surface.transform == null)
+        if (surface.transform == null || !_collider)
             return true;
 
         var objectsHits = Physics.OverlapBox(
@@ -64,14 +70,17 @@ public class BindableObject : MonoBehaviour, IBindable
             hit.transform != surface.transform && hit.transform != transform);
     }
 
-    public Surface GetNearestSurface(Vector3 localScale, LayerMask surfaceLayers)
+    public Surface GetNearestSurface(Transform parent, LayerMask surfaceLayers)
     {
+        if (!parent || !_collider)
+            return new Surface(Vector3.zero, null);
+
         RaycastHit wallBoxHit;
         Physics.Raycast(
-            _collider.bounds.center, 
-            -transform.up, 
+            transform.TransformPoint(_collider.center), 
+            -parent.up, 
             out wallBoxHit,
-            _startChildScale.y * localScale.y,
+            _startChildScale.y * parent.localScale.y,
             surfaceLayers);
 
         return new Surface(wallBoxHit.normal, wallBoxHit.transform);
@@ -96,12 +105,42 @@ public class BindableObject : MonoBehaviour, IBindable
         _collider.center = _child.localPosition;
     }
 
-    /// <summary>
-    /// Рассчитывает реальный текущий размер объекта в глобальном пространстве.
-    /// </summary>
-    /// <param name="parentLocalScale">Локальный масштаб родительского объекта.</param>
-    /// <returns>Размер объекта в глобальном пространстве.</returns>
-    private Vector3 GetCurrentGlobalScale(Vector3 parentLocalScale) =>
+    public void SetTransformValue(TransformValue transformValue)
+    {
+        transform.localRotation = transformValue.localRotation;
+
+        if (_child != null)
+        {
+            _child.localPosition = transformValue.localPosition;
+            _collider.center = _child.localPosition;
+        }
+
+        _prevRotation = transform.localRotation;
+        _prevChildPosition = _child?.localPosition ?? Vector3.zero;
+    }
+
+    public Command FormTransformCommand()
+    {
+        var prevTransform = new TransformValue(
+            transform.position, 
+            _prevChildPosition, 
+            transform.rotation,
+            _prevRotation, 
+            transform.localScale
+        );
+
+        var targetTransform = new TransformValue(
+            transform.position,
+            _child?.localPosition ?? _prevChildPosition,
+            transform.rotation,
+            transform.localRotation,
+            transform.localScale
+        );
+
+        return new TransformCommand(this, prevTransform, targetTransform);
+    }
+
+    public Vector3 GetCurrentGlobalScale(Vector3 parentLocalScale) =>
         new Vector3(_startChildScale.x * parentLocalScale.x,
             _startChildScale.y * parentLocalScale.y,
             _startChildScale.z * parentLocalScale.z);

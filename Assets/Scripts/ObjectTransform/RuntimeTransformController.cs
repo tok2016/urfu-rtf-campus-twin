@@ -1,20 +1,14 @@
 using RuntimeHandle;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// Контролирует взаимодействие с RuntimeTransformHandle - внутриигровое гизмо для трансформации объектов.
 /// </summary>
 public class RuntimeTransformController : MonoBehaviour
 {
-    [Header("Transform handlers")]
     [SerializeField] private RuntimeTransformHandle _transformHandle;
     [SerializeField] private RuntimeTransformHandle _additionalHandle;
-
-    [Header("Handle type hot keys")]
-    [SerializeField] private InputActionReference _positionButton;
-    [SerializeField] private InputActionReference _rotationButton, _scaleButton;
 
     private ITransformable _currentTarget;
 
@@ -86,12 +80,9 @@ public class RuntimeTransformController : MonoBehaviour
 
     private void OnEnable()
     {
-        _positionButton.action.performed += SetPositionType;
-        _rotationButton.action.performed += SetRotationType;
-        _scaleButton.action.performed += SetScaleType;
-
-        ObjectPicker.OnObjectSelected += AttachTarget;
-        ObjectPicker.OnObjectRelease += DetachTarget;
+        ObjectPicker.ObjectSelected += AttachTarget;
+        ObjectPicker.ObjectReleased += DetachTarget;
+        ObjectBuffer.ObjectPasteCanceled += OnObjectPasteCancel;
     }
 
     /// <summary>
@@ -120,8 +111,8 @@ public class RuntimeTransformController : MonoBehaviour
         else
         {
             _currentTarget = target;
-            _transformHandle.target = _currentTarget.ObjectTransform;
-            _additionalHandle.target = _currentTarget.ObjectTransform.GetChild(0);
+            _transformHandle.target = _currentTarget.Transform;
+            _additionalHandle.target = _currentTarget.Transform.GetChild(0);
 
             _transformHandle.gameObject.SetActive(true);
             _additionalHandle.gameObject.SetActive(_transformHandle.gameObject.activeInHierarchy && TransformType == HandleType.ROTATION);
@@ -157,22 +148,12 @@ public class RuntimeTransformController : MonoBehaviour
     }
 
     /// <summary>
-    /// Меняет тип трансформации на перемещение.
-    /// </summary>
-    public void SetPositionType(InputAction.CallbackContext context) => SetPositionType();
-
-    /// <summary>
     /// Меняет тип трансформации на вращение.
     /// </summary>
     public void SetRotationType()
     {
         TransformType = HandleType.ROTATION;
     }
-
-    /// <summary>
-    /// Меняет тип трансформации на вращение.
-    /// </summary>
-    public void SetRotationType(InputAction.CallbackContext context) => SetRotationType();
 
     /// <summary>
     /// Меняет тип трансформации на масштабирование.
@@ -182,19 +163,11 @@ public class RuntimeTransformController : MonoBehaviour
         TransformType = HandleType.SCALE;
     }
 
-    /// <summary>
-    /// Меняет тип трансформации на масштабирование.
-    /// </summary>
-    public void SetScaleType(InputAction.CallbackContext context) => SetScaleType();
-
     private void OnDisable()
     {
-        _positionButton.action.performed -= SetPositionType;
-        _rotationButton.action.performed -= SetRotationType;
-        _scaleButton.action.performed -= SetScaleType;
-
-        ObjectPicker.OnObjectSelected -= AttachTarget;
-        ObjectPicker.OnObjectRelease -= DetachTarget;
+        ObjectPicker.ObjectSelected -= AttachTarget;
+        ObjectPicker.ObjectReleased -= DetachTarget;
+        ObjectBuffer.ObjectPasteCanceled -= OnObjectPasteCancel;
     }
 
     /// <summary>
@@ -229,7 +202,7 @@ public class RuntimeTransformController : MonoBehaviour
         _additionalHandle.isDraggingHandle.AddListener(target.OnRotate);
 
         _transformHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
-        _additionalHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
+        //_additionalHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
     }
 
     /// <summary>
@@ -241,7 +214,7 @@ public class RuntimeTransformController : MonoBehaviour
         _additionalHandle.isDraggingHandle.RemoveAllListeners();
 
         _transformHandle.endedDraggingHandle.RemoveAllListeners();
-        _additionalHandle.endedDraggingHandle.RemoveAllListeners();
+        //_additionalHandle.endedDraggingHandle.RemoveAllListeners();
     }
 
     /// <summary>
@@ -250,5 +223,11 @@ public class RuntimeTransformController : MonoBehaviour
     private void OnHandleGrabEnd()
     {
         _currentTarget?.OnTransformStop();
+    }
+
+    private void OnObjectPasteCancel(ITransformable pastedObject) 
+    {
+        if (pastedObject == _currentTarget)
+            DetachTarget();
     }
 }

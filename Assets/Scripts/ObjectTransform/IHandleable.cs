@@ -9,5 +9,17 @@ public interface IHandleable
     public ITransformable ObjectToTransform { get; }
 
     /// <value>Transform объекта.</value>
-    public Transform ObjectTransform { get; }
+    public Transform Transform { get; }
+
+    /// <summary>
+    /// Меняет позицию, вращение и масштаб объекта на переданные значения.
+    /// </summary>
+    /// <param name="transformValue">Новые позиция, вращение и масштаб.</param>
+    public void SetTransformValue(TransformValue transformValue);
+
+    /// <summary>
+    /// Создаёт команду трансформации для буфера.
+    /// </summary>
+    /// <returns>Команда трансформации для буфера.</returns>
+    public Command FormTransformCommand();
 }

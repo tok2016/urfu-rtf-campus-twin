@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Linq;
 using UnityEngine;
 
@@ -33,41 +34,53 @@ public class DraggableObject : MonoBehaviour, IDraggable
     private Vector3 _prevScale, _prevPosition;
     private Quaternion _prevRotation;
 
-    private bool _isIntersecting = false;
-    public bool IsIntersecting
+    private bool _isStable = false;
+    public bool IsStable
     {
         get
         {
-            return _isIntersecting;
+            return _isStable;
         }
-        set
+        private set
         {
-            _isIntersecting = value;
+            _isStable = value;
             foreach (var material in _materials)
-                material.SetColor("_EmissionColor", value ? Constants.Instance.ObjectWarningHighlight : Color.black);
+                material.SetColor("_EmissionColor", value ? Color.black : Constants.Instance.ObjectWarningHighlight);
         }
     }
 
-    public Transform ObjectTransform => transform;
+    public Transform Transform => transform;
 
     public ITransformable ObjectToTransform => this;
     public IDraggable ObjectToDrag => this;
 
     private void Awake()
     {
-        var renderers = GetComponentsInChildren<MeshRenderer>();
-        _materials = renderers.Select(x => x.material).ToArray();
+        Initialize(_binding);
     }
 
     private void Start()
     {
         _surface = new Surface(Vector3.zero, null);
-
         _startScale = transform.localScale;
 
-        _prevScale = _startScale;
+        CheckStability();
+    }
+
+    public void Initialize(BindableObject bindable)
+    {
+        _binding = bindable;
+        var renderers = GetComponentsInChildren<MeshRenderer>();
+        _materials = renderers.Select(x => x.material).ToArray();
+    }
+
+    private void OnEnable()
+    {
+        _prevScale = transform.localScale;
         _prevPosition = transform.position;
         _prevRotation = transform.rotation;
+
+        CheckStability();
     }
 
     /// <summary>
@@ -97,7 +110,12 @@ public class DraggableObject : MonoBehaviour, IDraggable
         _prevTarget = target;
         _surface = surface;
 
-        IsIntersecting = _binding.CheckIntersection(_surface, transform.localScale);
+        IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
+    }
+
+    public void OnDragStop()
+    {
+        _prevTarget = null;
     }
 
     /// <summary>
@@ -105,9 +123,9 @@ public class DraggableObject : MonoBehaviour, IDraggable
     /// </summary>
     public void OnTransformStop()
     {
-        _prevTarget = null;
+        OnDragStop();
 
-        if (IsIntersecting)
+        if (!IsStable)
         {
             transform.position = _prevPosition;
             transform.rotation = _prevRotation;
@@ -115,18 +133,17 @@ public class DraggableObject : MonoBehaviour, IDraggable
         }
         else
         {
-            _prevPosition = transform.position;
-            _prevRotation = transform.rotation;
-            _prevScale = transform.localScale;
+            var command = FormTransformCommand();
+            CommandBuffer.ExecuteCommand(command);
         }
 
-        _binding.OnRelease(IsIntersecting);
-        IsIntersecting = false;
+        _binding.OnRelease(IsStable);
+        IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
     }
 
     public void OnSelect()
     {
-
+        CheckStability();
     }
 
     /// <summary>
@@ -134,20 +151,7 @@ public class DraggableObject : MonoBehaviour, IDraggable
     /// </summary>
     public void OnMove()
     {
-        var surface = _binding.GetNearestSurface(transform.localScale, SurfaceLayers);
-
-        if(surface.transform)
-        {
-            _surface.normal = surface.normal;
-            _surface.transform = surface.transform;
-        } 
-        else
-        {
-            _surface.normal = Vector3.zero;
-            _surface.transform = null;
-        }
-
-        IsIntersecting = _binding.CheckIntersection(surface, transform.localScale);
+        CheckStability();
     }
 
     /// <summary>
@@ -156,7 +160,7 @@ public class DraggableObject : MonoBehaviour, IDraggable
     public void OnRotate()
     {
         _binding.OnRotate(_surface.normal);
-        IsIntersecting = _binding.CheckIntersection(_surface, transform.localScale);
+        IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
     }
 
     /// <summary>
@@ -180,7 +184,50 @@ public class DraggableObject : MonoBehaviour, IDraggable
             ClampAxisScale(transform.localScale.z * scaleMult / scaleDiff.z, _startScale.z)
         );
 
-        IsIntersecting = _binding.CheckIntersection(_surface, transform.localScale);
+        IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
+    }
+
+    public Vector3 GetNeighbourPosition(Vector2 direction)
+    {
+        var bindingSize = _binding.GetCurrentGlobalScale(transform.localScale);
+        var localPosition = new Vector3(bindingSize.x * direction.x, 0, bindingSize.z * direction.y);
+
+        return transform.TransformPoint(localPosition);
+    }
+
+    public void SetTransformValue(TransformValue transformValue)
+    {
+        transform.position = transformValue.position;
+        transform.rotation = transformValue.rotation;
+        transform.localScale = transformValue.localScale;
+
+        _prevPosition = transform.position;
+        _prevRotation = transform.rotation;
+        _prevScale = transform.localScale;
+
+        CheckStability();
+    }
+
+    public Command FormTransformCommand()
+    {
+        var bindingCommand = _binding.FormTransformCommand();
+
+        var prevTransform = new TransformValue(
+            _prevPosition,
+            transform.localPosition,
+            _prevRotation,
+            transform.localRotation,
+            _prevScale
+        );
+
+        var targetTransform = new TransformValue(transform);
+
+        var command = new TransformCommand(this, prevTransform, targetTransform);
+
+        bindingCommand.Executed += command.Execute;
+        bindingCommand.Undone += command.Undo;
+
+        return bindingCommand;
     }
 
     /// <summary>
@@ -194,4 +241,31 @@ public class DraggableObject : MonoBehaviour, IDraggable
             startAxisScale * Constants.Instance.MinObjectScale,
             startAxisScale * Constants.Instance.MaxObjectScale
         );
+
+    /// <summary>
+    /// Проверяет стабильность положения объекта.
+    /// </summary>
+    private void CheckStability()
+    {
+        if (!_binding)
+        {
+            IsStable = false;
+            return;
+        }
+
+        var surface = _binding.GetNearestSurface(transform, SurfaceLayers);
+
+        if (surface.transform)
+        {
+            _surface.normal = surface.normal;
+            _surface.transform = surface.transform;
+        }
+        else
+        {
+            _surface.normal = Vector3.zero;
+            _surface.transform = null;
+        }
+
+        IsStable = !_binding.CheckIntersection(surface, transform.localScale);
+    }
 }

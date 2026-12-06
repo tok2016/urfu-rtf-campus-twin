@@ -22,17 +22,31 @@ public interface IBindable : IHandleable
     /// <summary>
     /// Находит под объектом (в направлении локального пространства) поверхность.
     /// </summary>
-    /// <param name="localScale">Масштаб родительского объекта.</param>
+    /// <param name="parent">Родительский объект.</param>
     /// <param name="surfaceLayers">Слои поверхности, на которых объект может находиться.</param>
     /// <returns>
     /// Поверхность с нормалью и Transform.
     /// Если поверхность не найдена, возвращает пустой Transform и нулевой вектор нормали.
     /// </returns>
-    public Surface GetNearestSurface(Vector3 localScale, LayerMask surfaceLayers);
+    public Surface GetNearestSurface(Transform parent, LayerMask surfaceLayers);
 
     /// <summary>
     /// Совершает действия при вращении объекта.
     /// </summary>
     /// <param name="surfaceNormal">Поверхность, на которой размещён объект.</param>
     public void OnRotate(Vector3 surfaceNormal);
+
+    /// <summary>
+    /// Назначает необходимые зависимости.
+    /// </summary>
+    /// <param name="collider">Кубический коллайдер для объекта.</param>
+    /// <param name="objectToTransform">Объект, который будет перемещаться и масштабироваться.</param>
+    public void Initialize(BoxCollider collider, ITransformable objectToTransform);
+
+    /// <summary>
+    /// Рассчитывает реальный текущий размер объекта в глобальном пространстве.
+    /// </summary>
+    /// <param name="parentLocalScale">Локальный масштаб родительского объекта.</param>
+    /// <returns>Размер объекта в глобальном пространстве.</returns>
+    public Vector3 GetCurrentGlobalScale(Vector3 parentLocalScale);
 }

@@ -5,20 +5,35 @@ using UnityEngine.InputSystem;
 public class ObjectPicker : MonoBehaviour
 {
     [SerializeField] private float _rayMaxDistance = 1000;
+    [SerializeField] private float _minShiftToStop = 0.1f;
     private bool _wasHoveredOnHandler = false;
 
-    public static Action<ITransformable> OnObjectSelected;
-    public static Action OnObjectRelease;
+    public static event Action<ITransformable> ObjectSelected;
+    public static event Action ObjectReleased;
 
     [Header("Pick input")]
     [SerializeField] private InputActionReference _selectAction;
-    [SerializeField] private InputActionReference _dragAction;
+    [SerializeField] private InputActionReference _dragAction, _contextAction;
+    [SerializeField] private UIPointer _uiPointer;
 
     [Header("Pick layers")]
-    [SerializeField] private LayerMask _layersToSelect;
     [SerializeField] private LayerMask _handlersMask;
 
+    private Vector2 _startMousePosition;
+
     private ITransformable _transformable;
+    private ITransformable Transformable 
+    { 
+        get 
+        {
+            return _transformable;
+        }
+        
+        set 
+        {
+            _transformable = value;
+        } 
+    }
 
     void Update()
     {
@@ -27,6 +42,12 @@ public class ObjectPicker : MonoBehaviour
         CheckSelectDragging();
         CheckSelection();
         CheckSelectionRelease();
+    }
+
+    private void OnEnable()
+    {
+        ObjectBuffer.ObjectPasted += OnObjectPasted;
+        ObjectBuffer.ObjectDeleted += OnObjectDeleted;
     }
 
     /// <summary>
@@ -53,21 +74,21 @@ public class ObjectPicker : MonoBehaviour
     {
         if (_selectAction.action.IsPressed())
         {
-            if (_transformable?.ObjectToDrag != null)
+            if (Transformable?.ObjectToDrag != null)
             {
                 RaycastHit hit;
                 var hitted = Physics.Raycast(
                     Camera.main.ScreenPointToRay(_dragAction.action.ReadValue<Vector2>()),
                     out hit,
                     _rayMaxDistance,
-                    _transformable.ObjectToDrag.SurfaceLayers | _handlersMask);
+                    Transformable.ObjectToDrag.SurfaceLayers | _handlersMask);
 
                 if (hitted 
                     && Constants.Instance.DoesHaveTheLayer(
-                        _transformable.ObjectToDrag.SurfaceLayers, 
+                        Transformable.ObjectToDrag.SurfaceLayers, 
                         hit.transform.gameObject.layer)
                     )
-                    _transformable.ObjectToDrag.Drag(hit.point, new Surface(hit.normal, hit.transform));
+                    Transformable.ObjectToDrag.Drag(hit.point, new Surface(hit.normal, hit.transform));
             }
         }
     }
@@ -77,26 +98,24 @@ public class ObjectPicker : MonoBehaviour
     /// </summary>
     private void CheckSelection()
     {
-        if (_selectAction.action.WasPerformedThisFrame())
+        if (_selectAction.action.WasPerformedThisFrame() || _contextAction.action.WasPerformedThisFrame())
         {
+            if (_uiPointer && _uiPointer.IsPointingToUI(_dragAction.action.ReadValue<Vector2>()))
+                return;
+
             RaycastHit hit;
             var hitted = Physics.Raycast(
                 Camera.main.ScreenPointToRay(_dragAction.action.ReadValue<Vector2>()),
                 out hit,
-                _rayMaxDistance,
-                _layersToSelect);
+                _rayMaxDistance);
+            
+            ReleaseCurrentObject();
 
             if (hitted)
             {
                 var handleable = hit.transform.GetComponent<IHandleable>();
-                _transformable = handleable?.ObjectToTransform;
-            }
-            else
-            {
-                _transformable?.OnTransformStop();
-                _transformable = null;
-
-                OnObjectRelease?.Invoke();
+                Transformable = handleable?.ObjectToTransform;
+                _startMousePosition = _dragAction.action.ReadValue<Vector2>();
             }
         }
     }
@@ -106,15 +125,61 @@ public class ObjectPicker : MonoBehaviour
     /// </summary>
     private void CheckSelectionRelease()
     {
-        if (_selectAction.action.WasCompletedThisFrame())
-        {
-            if (_transformable != null)
-            {
-                _transformable.OnTransformStop();
-                OnObjectSelected?.Invoke(_transformable);
-            }
+        if (_selectAction.action.WasCompletedThisFrame() || _contextAction.action.WasPerformedThisFrame())
+            SelectCurrentObject();   
+    }
 
-            _transformable = null;
+    /// <summary>
+    /// Выбирает объект и удаляет ссылку на него, чтобы его не перетаскивали.
+    /// Вызывает остановку объекта, если курсор мыши был значительно перемещён.
+    /// </summary>
+    private void SelectCurrentObject()
+    {
+        if (Transformable != null)
+        {
+            var currentMousePosition = _dragAction.action.ReadValue<Vector2>();
+
+            Transformable.ObjectToDrag?.OnDragStop();
+            if((_startMousePosition - currentMousePosition).magnitude > _minShiftToStop)
+                Transformable.OnTransformStop();
+
+            ObjectSelected?.Invoke(Transformable);
         }
+
+        Transformable = null;
+    }
+
+    /// <summary>
+    /// Отпускает выбранный объект и удаляет ссылку на него.
+    /// </summary>
+    private void ReleaseCurrentObject()
+    {
+        Transformable = null;
+        ObjectReleased?.Invoke();
+    }
+
+    /// <summary>
+    /// Выбирает только что вставленный объект.
+    /// </summary>
+    /// <param name="newObject">Новый объект, который нужно выбрать.</param>
+    private void OnObjectPasted(ITransformable newObject)
+    {
+        Transformable = newObject;
+        SelectCurrentObject();
+        _startMousePosition = _dragAction.action.ReadValue<Vector2>();
+    }
+
+    /// <summary>
+    /// Отпускает текущий объект.
+    /// </summary>
+    private void OnObjectDeleted()
+    {
+        ReleaseCurrentObject();
+    }
+
+    private void OnDisable()
+    {
+        ObjectBuffer.ObjectPasted -= OnObjectPasted;
+        ObjectBuffer.ObjectDeleted -= OnObjectDeleted;
     }
 }

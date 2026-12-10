@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
@@ -11,7 +12,20 @@ public class UserListManager : MonoBehaviour
 
     private Image selectedImage;
     private Color selectedColor = new Color(0.5f, 0.7f, 1f, 1f);
-    void Start()
+
+    private void Awake()
+    {
+        // Загружаем данные из JSON
+        bool loaded = UserDatabaseStorage.Load(userDatabase);
+
+        // Если файла нет, создаём его на основе ScriptableObject
+        if (!loaded)
+        {
+            UserDatabaseStorage.Save(userDatabase);
+        }
+    }
+
+    private void Start()
     {
         UpdateUserList();
     }
@@ -21,30 +35,31 @@ public class UserListManager : MonoBehaviour
         // Очистить старые элементы
         foreach (Transform child in scrollRect.content.transform)
         {
-            GameObject.Destroy(child.gameObject);
+            Destroy(child.gameObject);
         }
 
-        // Добавить новые элементы
+        // Создать элементы списка
         foreach (var user in userDatabase.users)
         {
-            GameObject item = Instantiate(userItemPrefab, scrollRect.content);
+            GameObject item = Instantiate(
+                userItemPrefab,
+                scrollRect.content
+            );
+
             TMP_Text text = item.GetComponentInChildren<TMP_Text>();
             text.text = $"{user.username} : {user.role}";
 
-            //Image image = item.GetComponent<Image>();
             Button button = item.GetComponentInChildren<Button>();
-            //Color originalColor = image.color;
+
             string selectedUsername = user.username;
+
             button.onClick.AddListener(() =>
             {
-                 if (selectedImage != null)
+                if (selectedImage != null)
                 {
                     selectedImage.color = Color.white;
                 }
 
-                // Выделить текущий элемент
-             //   image.color = selectedColor;
-              //  selectedImage = image;
                 adminPanel.SetUsername(selectedUsername);
             });
         }

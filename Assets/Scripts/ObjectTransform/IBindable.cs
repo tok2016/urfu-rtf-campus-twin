@@ -31,10 +31,17 @@ public interface IBindable : IHandleable
     public Surface GetNearestSurface(Transform parent, LayerMask surfaceLayers);
 
     /// <summary>
-    /// Совершает действия при вращении объекта.
+    /// Поворачивает объект к переданному углу.
+    /// </summary>
+    /// <param name="eulerAngles">Угол, к которому надо повернуть объект.</param>
+    /// <param name="surfaceNormal">Поверхность, на которой размещён объект.</param>
+    public void RotateTo(Vector3 eulerAngles, Vector3 surfaceNormal);
+
+    /// <summary>
+    /// Корректирует позицию объекта.
     /// </summary>
     /// <param name="surfaceNormal">Поверхность, на которой размещён объект.</param>
-    public void OnRotate(Vector3 surfaceNormal);
+    public void AdjustPosition(Vector3 surfaceNormal);
 
     /// <summary>
     /// Назначает необходимые зависимости.

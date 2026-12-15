@@ -1,4 +1,4 @@
-using System.Collections;
+using System;
 using System.Linq;
 using UnityEngine;
 
@@ -24,7 +24,20 @@ public class DraggableObject : MonoBehaviour, IDraggable
 {
     private Material[] _materials;
 
-    [field: SerializeField] public LayerMask SurfaceLayers { get; private set; }
+    [SerializeField] private LayerMask _surfaceLayers;
+
+    public LayerMask SurfaceLayers
+    {
+        get
+        {
+            return _surfaceLayers;
+        }
+        set
+        {
+            _surfaceLayers = value;
+            CheckStability();
+        }
+    }
 
     [SerializeField] private BindableObject _binding;
     private Surface _surface;
@@ -53,6 +66,26 @@ public class DraggableObject : MonoBehaviour, IDraggable
 
     public ITransformable ObjectToTransform => this;
     public IDraggable ObjectToDrag => this;
+
+    public string Name
+    {
+        get
+        {
+            return gameObject.name;
+        }
+        set
+        {
+            gameObject.name = value;
+        }
+    }
+
+    //Нужна ссылка на модель.
+    public GameObject Asset => gameObject;
+
+    public event Action<Vector3> Moving;
+    public event Action<Vector3> Rotating;
+    public event Action<Vector3> RotatingInner;
+    public event Action<float> Scaling;
 
     private void Awake()
     {
@@ -146,6 +179,12 @@ public class DraggableObject : MonoBehaviour, IDraggable
         CheckStability();
     }
 
+    public void MoveTo(Vector3 targetPosition)
+    {
+        transform.position = targetPosition;
+        CheckStability();
+    }
+
     /// <summary>
     /// Проверяет при перемещении, есть ли под объектом (в локальном пространстве) поверхность и пересекается ли он с другими.
     /// </summary>
@@ -154,12 +193,52 @@ public class DraggableObject : MonoBehaviour, IDraggable
         CheckStability();
     }
 
+    public void RotateTo(Vector3 eulerAngles)
+    {
+        transform.rotation = Quaternion.Euler(eulerAngles);
+        IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
+    }
+
+    public void RotateInnerTo(Vector3 eulerAngles)
+    {
+        _binding.RotateTo(eulerAngles, _surface.normal);
+        IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
+    }
+
     /// <summary>
     /// Вращает дочерний объект и проверяет пересечение с другими при вращении.
     /// </summary>
     public void OnRotate()
     {
-        _binding.OnRotate(_surface.normal);
+        _binding.AdjustPosition(_surface.normal);
+        IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
+    }
+
+    public void ScaleTo(Vector3 targetScale)
+    {
+        //RealtimeTransformHandle при изменении масштаба вдоль одной оси сохраняет первоначальне значения масштаба других осей.
+        var scaleDiff = new Vector3(
+            targetScale.x / _prevScale.x,
+            targetScale.y / _prevScale.y,
+            targetScale.z / _prevScale.z);
+
+        var scaleDiffMult = Mathf.Max(scaleDiff.x, scaleDiff.y, scaleDiff.z);
+        if (scaleDiffMult == 1)
+            scaleDiffMult = Mathf.Min(scaleDiff.x, scaleDiff.y, scaleDiff.z);
+
+        transform.localScale = new Vector3(
+            ClampAxisScale(targetScale.x * scaleDiffMult / scaleDiff.x, _startScale.x),
+            ClampAxisScale(targetScale.y * scaleDiffMult / scaleDiff.y, _startScale.y),
+            ClampAxisScale(targetScale.z * scaleDiffMult / scaleDiff.z, _startScale.z)
+        );
+
+        IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
+    }
+
+    public void ScaleTo(float mult)
+    {
+        transform.localScale = Vector3.one * Mathf.Clamp(mult, Constants.Instance.MinObjectScale, Constants.Instance.MaxObjectScale);
+
         IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
     }
 
@@ -252,6 +331,11 @@ public class DraggableObject : MonoBehaviour, IDraggable
             IsStable = false;
             return;
         }
+
+        Moving?.Invoke(transform.position);
+        Rotating?.Invoke(transform.eulerAngles);
+        RotatingInner?.Invoke(_binding.Transform.localEulerAngles);
+        Scaling?.Invoke(transform.localScale.x);
 
         var surface = _binding.GetNearestSurface(transform, SurfaceLayers);
 

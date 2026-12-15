@@ -6,7 +6,7 @@ using UnityEngine;
 public interface IDraggable : ITransformable
 {
     /// <value>Слои поверхностей, на которые объект может быть размещён.</value>
-    public LayerMask SurfaceLayers { get; }
+    public LayerMask SurfaceLayers { get; set; }
 
     /// <summary>
     /// Размещает объект в целевой точке переданной поверхности.

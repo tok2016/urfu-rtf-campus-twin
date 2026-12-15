@@ -86,11 +86,17 @@ public class BindableObject : MonoBehaviour, IBindable
         return new Surface(wallBoxHit.normal, wallBoxHit.transform);
     }
 
+    public void RotateTo(Vector3 eulerAngles, Vector3 surfaceNormal)
+    {
+        transform.localRotation = Quaternion.Euler(eulerAngles);
+        AdjustPosition(surfaceNormal);
+    }
+
     /// <summary>
     /// Меняет локальное положение объекта внутри так, чтобы его нижняя граница находилась на поверхности.
     /// </summary>
     /// <param name="surfaceNormal">Поверхность, на которой размещён объект.</param>
-    public void OnRotate(Vector3 surfaceNormal)
+    public void AdjustPosition(Vector3 surfaceNormal)
     {
         if (!_child) return;
 

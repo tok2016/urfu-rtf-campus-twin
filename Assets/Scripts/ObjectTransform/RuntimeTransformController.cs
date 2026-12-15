@@ -38,7 +38,7 @@ public class RuntimeTransformController : MonoBehaviour
         set 
         {
             _movementAxes = value;
-            _additionalHandle.axes = value;
+            //_additionalHandle.axes = value;
             Axes = value;
         } 
     }
@@ -63,12 +63,6 @@ public class RuntimeTransformController : MonoBehaviour
             _additionalHandle.gameObject.SetActive(
                 _transformHandle.gameObject.activeInHierarchy 
                 && value == HandleType.ROTATION);
-
-            if(_currentTarget != null)
-            {
-                DetachHandleDragEvents();
-                AttachHandleDragEvents(_currentTarget);
-            }
         }
     }
 
@@ -76,6 +70,7 @@ public class RuntimeTransformController : MonoBehaviour
     {
         MovementAxes = Axes;
         _additionalHandle.type = HandleType.ROTATION;
+        _additionalHandle.axes = HandleAxes.XYZ;
     }
 
     private void OnEnable()
@@ -83,6 +78,8 @@ public class RuntimeTransformController : MonoBehaviour
         ObjectPicker.ObjectSelected += AttachTarget;
         ObjectPicker.ObjectReleased += DetachTarget;
         ObjectBuffer.ObjectPasteCanceled += OnObjectPasteCancel;
+
+        AttachHandleDragEvents();
     }
 
     /// <summary>
@@ -117,8 +114,6 @@ public class RuntimeTransformController : MonoBehaviour
             _transformHandle.gameObject.SetActive(true);
             _additionalHandle.gameObject.SetActive(_transformHandle.gameObject.activeInHierarchy && TransformType == HandleType.ROTATION);
 
-            AttachHandleDragEvents(target);
-
             StartCoroutine(WaitForLayersToChange());
         }
     }
@@ -128,8 +123,6 @@ public class RuntimeTransformController : MonoBehaviour
     /// </summary>
     public void DetachTarget()
     {
-        DetachHandleDragEvents();
-
         _transformHandle.gameObject.SetActive(false);
         _additionalHandle.gameObject.SetActive(false);
 
@@ -168,6 +161,8 @@ public class RuntimeTransformController : MonoBehaviour
         ObjectPicker.ObjectSelected -= AttachTarget;
         ObjectPicker.ObjectReleased -= DetachTarget;
         ObjectBuffer.ObjectPasteCanceled -= OnObjectPasteCancel;
+
+        DetachHandleDragEvents();
     }
 
     /// <summary>
@@ -184,22 +179,10 @@ public class RuntimeTransformController : MonoBehaviour
     /// <summary>
     /// Назначает обработчики событий для RuntimeTransformHandle.
     /// </summary>
-    /// <param name="target">Объект, для которого отображается гизмо для трансформации.</param>
-    private void AttachHandleDragEvents(ITransformable target)
+    private void AttachHandleDragEvents()
     {
-        switch(TransformType)
-        {
-            case HandleType.POSITION:
-                _transformHandle.isDraggingHandle.AddListener(target.OnMove);
-                break;
-            case HandleType.SCALE:
-                _transformHandle.isDraggingHandle.AddListener(target.OnScale);
-                break;
-            default:
-                break;
-        }
-
-        _additionalHandle.isDraggingHandle.AddListener(target.OnRotate);
+        _transformHandle.isDraggingHandle.AddListener(OnMainGizmoDragging);
+        _additionalHandle.isDraggingHandle.AddListener(OnTargetRotate);
 
         _transformHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
         //_additionalHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
@@ -225,9 +208,46 @@ public class RuntimeTransformController : MonoBehaviour
         _currentTarget?.OnTransformStop();
     }
 
+    private void OnMainGizmoDragging()
+    {
+        switch (TransformType)
+        {
+            case HandleType.POSITION:
+                OnTargetMove();
+                break;
+            case HandleType.SCALE:
+                OnTargetScale();
+                break;
+        }
+    }
+
     private void OnObjectPasteCancel(ITransformable pastedObject) 
     {
         if (pastedObject == _currentTarget)
             DetachTarget();
+    }
+
+    private void OnTargetMove()
+    {
+        if(_currentTarget != null)
+            _currentTarget.MoveTo(_currentTarget.Transform.position);
+    }
+
+    private void OnTargetRotate()
+    {
+        if (_currentTarget != null)
+        {
+            _currentTarget.RotateTo(_currentTarget.Transform.eulerAngles);
+
+            var child = _currentTarget.Transform.GetChild(0);
+            if (child != null)
+                _currentTarget.RotateInnerTo(child.localEulerAngles);
+        }
+    }
+
+    private void OnTargetScale()
+    {
+        if (_currentTarget != null)
+            _currentTarget.ScaleTo(_currentTarget.Transform.localScale);
     }
 }

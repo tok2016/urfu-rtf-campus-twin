@@ -33,4 +33,22 @@ public class Constants : ScriptableObject
     /// <param name="layer">Слой для проверки</param>
     /// <returns>True, если слой найден в маске.</returns>
     public bool DoesHaveTheLayer(LayerMask mask, int layer) => (mask & (1 << layer)) != 0;
+
+    /// <summary>
+    /// Парсит строку во float.
+    /// </summary>
+    /// <param name="value">Строка для парсинга.</param>
+    /// <returns>Распарсинное число. Если NaN или ошибка, возвращает 0.</returns>
+    public float TryParseFloat(string value)
+    {
+        try
+        {
+            var parsed = float.Parse(value, System.Globalization.CultureInfo.CurrentCulture);
+            return float.IsNaN(parsed) ? 0 : parsed;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
 }

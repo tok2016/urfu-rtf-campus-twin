@@ -10,7 +10,6 @@ public class InnerRotationPresenter : TransformPresenter
     [SerializeField] private int _startAngle = -90;
 
     private List<TMP_Dropdown.OptionData> _angles;
-    private bool _autoSelect = false;
 
     private void Awake()
     {
@@ -29,41 +28,38 @@ public class InnerRotationPresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        base.Enable(selectedObject);
-
         if (selectedObject.Binding != null)
         {
-            _xInput.value = SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.x);
-            _yInput.value = SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.y);
-            _zInput.value = SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.z);
+            _xInput.SetValueWithoutNotify(SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.x));
+            _yInput.SetValueWithoutNotify(SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.y));
+            _zInput.SetValueWithoutNotify(SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.z));
         }
 
         AttachInputHandlers(_xInput);
         AttachInputHandlers(_yInput);
         AttachInputHandlers(_zInput);
 
-        //if (_object)
-        //    _object.RotatingInner += OnRotationChanged;
+        selectedObject.Binding.Rotating += OnRotationChanged;
+        base.Enable(selectedObject);
     }
 
     protected override void Disable()
     {
-        base.Disable();
-
         DetachInputHandlers(_xInput);
         DetachInputHandlers(_yInput);
         DetachInputHandlers(_zInput);
 
-        //if (_object)
-        //    _object.RotatingInner -= OnRotationChanged;
+        if (_object)
+            _object.Binding.Rotating -= OnRotationChanged;
+
+        base.Disable();
     }
 
-    private void OnRotationChanged(Vector3 eulerAngles)
+    private void OnRotationChanged(Quaternion rotation)
     {
-        _autoSelect = true;
-        _xInput.value = SelectValueByAngle(eulerAngles.x);
-        _yInput.value = SelectValueByAngle(eulerAngles.y);
-        _zInput.value = SelectValueByAngle(eulerAngles.z);
+        _xInput.SetValueWithoutNotify(SelectValueByAngle(rotation.eulerAngles.x));
+        _yInput.SetValueWithoutNotify(SelectValueByAngle(rotation.eulerAngles.y));
+        _zInput.SetValueWithoutNotify(SelectValueByAngle(rotation.eulerAngles.z));
     }
 
     private int SelectValueByAngle(float angle)
@@ -85,12 +81,6 @@ public class InnerRotationPresenter : TransformPresenter
 
     private void OnRotationSelect(int valueIndex)
     {
-        if (_autoSelect || !_object)
-        {
-            _autoSelect = false;
-            return;
-        }
-
         var newRotation = new Vector3(
             Constants.Instance.TryParseFloat(_xInput.options[_xInput.value].text),
             Constants.Instance.TryParseFloat(_yInput.options[_yInput.value].text),

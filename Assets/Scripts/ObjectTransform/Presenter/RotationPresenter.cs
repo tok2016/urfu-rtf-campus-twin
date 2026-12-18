@@ -5,69 +5,56 @@ public class RotationPresenter : TransformPresenter
 {
     [SerializeField] private TMP_InputField _rotationInput;
 
-    private bool _isFocused = false;
     private float _prevAngle = 0;
+    private bool _isFocused = false;
 
     protected override void Enable(SceneObject selectedObject)
     {
-        base.Enable(selectedObject);
+        _rotationInput.SetTextWithoutNotify(GetLocalYAngle(selectedObject.Transform.Rotation).ToString());
 
-        _rotationInput.text = GetLocalYAngle(selectedObject.Transform.Rotation).ToString();
-
-        _rotationInput.onSelect.AddListener(OnFocus);
-        _rotationInput.onDeselect.AddListener(OnBlur);
         _rotationInput.onValueChanged.AddListener(OnRotationInput);
         _rotationInput.onEndEdit.AddListener(OnRotationInputEnd);
 
-        //if (_object != null)
-        //    _object.Rotating += OnRotationChanged;
-
+        selectedObject.Transform.Rotating += OnRotationChanged;
         _prevAngle = 0;
+
+        base.Enable(selectedObject);
     }
 
     protected override void Disable()
     {
-        base.Disable();
-
-        _rotationInput.onSelect.RemoveListener(OnFocus);
-        _rotationInput.onDeselect.RemoveListener(OnBlur);
         _rotationInput.onValueChanged.RemoveListener(OnRotationInput);
         _rotationInput.onEndEdit.RemoveListener(OnRotationInputEnd);
 
-        //if (_object != null)
-        //    _object.Rotating -= OnRotationChanged;
-    }
+        if (_object != null)
+            _object.Transform.Rotating -= OnRotationChanged;
 
-    private void OnFocus(string selected)
-    {
-        _isFocused = true;
-    }
-
-    private void OnBlur(string selected)
-    {
-        _isFocused = false;
+        base.Disable();
     }
 
     private void OnRotationInput(string value)
     {
-        if (!_isFocused || !_object) return;
+        if (!_object) return;
 
         var yAngle = Constants.Instance.TryParseFloat(_rotationInput.text);
-        //_object.Transform.Rotate(0, yAngle - _prevAngle, 0);
+        _object.Transform.RotateLocaly(new Vector3(0, yAngle - _prevAngle, 0));
 
-        _object.Transform.RotateTo(_object.Transform.Rotation.eulerAngles);
         _prevAngle = yAngle;
+        _isFocused = true;
     }
 
     private void OnRotationInputEnd(string value)
     {
         if(_object)
             _object.Transform.OnHandleStop();
+
+        _isFocused = false;
     }
 
-    private void OnRotationChanged(Vector3 rotation)
+    private void OnRotationChanged(Quaternion rotation)
     {
-        _rotationInput.text = GetLocalYAngle(Quaternion.Euler(rotation)).ToString();
+        if(!_isFocused)
+            _rotationInput.SetTextWithoutNotify(GetLocalYAngle(rotation).ToString());
     }
 
     public float GetLocalYAngle(Quaternion rotation)

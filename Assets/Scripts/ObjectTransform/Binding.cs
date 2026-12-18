@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -19,13 +20,19 @@ public struct Surface
 
 public class Binding : ITransformable
 {
+    public event Action<Vector3> Moving;
+    public event Action<Quaternion> Rotating;
+    public event Action<float> Scaling;
+    public event Action<LayerMask> SurfaceLayersChnaged;
+    public event Action<Vector3, Quaternion> Binded;
+
+
     private readonly Transform _transform;
     private readonly Transform _objectToBind;
     private readonly Transform _model;
 
 
-    private readonly SceneObject _object;
-    public SceneObject Object => _object;
+    public SceneObject Object { get; private set; }
     private readonly BoxCollider _collider;
 
 
@@ -36,15 +43,43 @@ public class Binding : ITransformable
         set
         {
             _surfaceLayers = value;
-            Object.CheckStability();
+            SurfaceLayersChnaged?.Invoke(value);
+            Object.CheckStability(true);
         }
     }
     private Surface _surface;
 
 
-    public Vector3 Position => _transform.localPosition;
-    public Quaternion Rotation => _transform.localRotation;
-    public float Scale => _transform.localScale.x;
+    public Vector3 Position
+    {
+        get => _transform.localPosition;
+        private set
+        {
+            _transform.localPosition = value;
+            Moving?.Invoke(value);
+        }
+    }
+
+    public Quaternion Rotation
+    {
+        get => _transform.localRotation;
+        private set
+        {
+            _transform.localRotation = value;
+            Rotating?.Invoke(value);
+        }
+    }
+
+    public float Scale
+    {
+        get => _transform.localScale.x;
+        private set
+        {
+            var clamped = Mathf.Clamp(value, Constants.Instance.MinObjectScale, Constants.Instance.MaxObjectScale);
+            _transform.localScale = Vector3.one * clamped;
+        }
+    }
+
     public Vector3 WorldScale
     {
         get
@@ -69,7 +104,7 @@ public class Binding : ITransformable
         _objectToBind = objectToBind;
         _model = model;
         _collider = collider;
-        _object = sceneObject;
+        Object = sceneObject;
 
         _startModelScale = collider.bounds.size;
 
@@ -88,14 +123,15 @@ public class Binding : ITransformable
 
     public void MoveTo(Vector3 targetPosition)
     {
-        _transform.localPosition = targetPosition;
-        Object.CheckStability();
+        Position = targetPosition;
+        Object.CheckStability(true);
     }
 
     public void RotateTo(Vector3 eulerAngles)
     {
-        _transform.localRotation = Quaternion.Euler(eulerAngles);
-        Object.CheckStability();
+        Rotation = Quaternion.Euler(eulerAngles);
+        AdjustPosition();
+        Object.CheckStability(false);
     }
 
     public void ScaleTo(Vector3 targetScale)
@@ -115,13 +151,14 @@ public class Binding : ITransformable
             Mathf.Clamp(targetScale.z * scaleDiffMult / scaleDiff.z, Constants.Instance.MinObjectScale, Constants.Instance.MaxObjectScale)
         );
 
-        Object.CheckStability();
+        Scaling?.Invoke(_transform.localScale.x);
+        Object.CheckStability(false);
     }
 
     public void ScaleTo(float scaleMult)
     {
-        _transform.localScale = Vector3.one * Mathf.Clamp(scaleMult, Constants.Instance.MinObjectScale, Constants.Instance.MaxObjectScale);
-        Object.CheckStability();
+        Scale = scaleMult;
+        Object.CheckStability(false);
     }
 
     /// <summary>
@@ -151,7 +188,8 @@ public class Binding : ITransformable
         _prevTarget = target;
         _surface = surface;
 
-        Object.CheckStability();
+        Binded?.Invoke(_objectToBind.position, _objectToBind.rotation);
+        Object.CheckStability(false);
     }
 
     public void OnHandleStop()
@@ -160,7 +198,7 @@ public class Binding : ITransformable
 
         if (!Object.IsStable)
         {
-            _transform.localRotation = _prevRotation;
+            Rotation = _prevRotation;
             if (_model) _model.localPosition = _prevModelPosition;
         }
         else
@@ -169,7 +207,7 @@ public class Binding : ITransformable
             _prevModelPosition = _model?.localPosition ?? Vector3.zero;
         }
 
-        Object.CheckStability();
+        Object.CheckStability(true);
     }
 
     public Command FormTransformCommand()
@@ -186,7 +224,7 @@ public class Binding : ITransformable
             _transform.position,
             _model?.localPosition ?? _prevModelPosition,
             _transform.rotation,
-            _transform.localRotation,
+            Rotation,
             _transform.localScale
         );
 
@@ -195,7 +233,7 @@ public class Binding : ITransformable
 
     public void SetTransformValue(TransformValue transformValue)
     {
-        _transform.localRotation = transformValue.localRotation;
+        Rotation = transformValue.localRotation;
 
         if (_model != null)
         {
@@ -203,7 +241,7 @@ public class Binding : ITransformable
             _collider.center = _model.localPosition;
         }
 
-        _prevRotation = _transform.localRotation;
+        _prevRotation = Rotation;
         _prevModelPosition = _model?.localPosition ?? Vector3.zero;
     }
 
@@ -220,7 +258,8 @@ public class Binding : ITransformable
             dir,
             out RaycastHit wallBoxHit,
             _startModelScale.y * _objectToBind.localScale.y,
-            SurfaceLayers);
+            SurfaceLayers
+        );
 
         return new Surface(wallBoxHit.normal, wallBoxHit.transform);
     }
@@ -240,11 +279,10 @@ public class Binding : ITransformable
             hit.transform != _surface.transform && hit.transform != _transform);
     }
 
-    public bool IsStable()
+    public bool IsStable(bool checkSurfaceBinding)
     {
-        AdjustPosition();
-        _surface = GetNearestSurface();
-
+        if(checkSurfaceBinding)
+            _surface = GetNearestSurface();
         return _surface.transform != null && !CheckIntersection();
     }
 
@@ -254,8 +292,6 @@ public class Binding : ITransformable
     public void AdjustPosition()
     {
         if (!_model) return;
-        else if (_surface.normal.magnitude == 0)
-            _surface = GetNearestSurface();
 
         var extents = _startModelScale / 2;
         var localNormal = _transform.InverseTransformDirection(_surface.normal);
@@ -263,7 +299,8 @@ public class Binding : ITransformable
         _model.localPosition = new Vector3(
             extents.x * localNormal.x,
             extents.y * localNormal.y,
-            extents.z * localNormal.z);
+            extents.z * localNormal.z
+        );
 
         _collider.center = _model.localPosition;
     }

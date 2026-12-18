@@ -1,15 +1,48 @@
+using System;
 using UnityEngine;
 
 public class SceneTransform : ITransformable
 {
+    public event Action<Vector3> Moving;
+    public event Action<Quaternion> Rotating;
+    public event Action<float> Scaling;
+
+
     private readonly Transform _transform;
     public SceneObject Object { get; private set; }
     private readonly Binding _binding;
 
 
-    public Vector3 Position => _transform.position;
-    public Quaternion Rotation => _transform.rotation;
-    public float Scale => _transform.localScale.x;
+    public Vector3 Position
+    {
+        get => _transform.position;
+        private set
+        {
+            _transform.position = value;
+            Moving?.Invoke(value);
+        }
+    }
+
+    public Quaternion Rotation
+    {
+        get => _transform.rotation;
+        private set
+        {
+            _transform.rotation = value;
+            Rotating?.Invoke(value);
+        }
+    }
+
+    public float Scale
+    {
+        get => _transform.localScale.x;
+        private set
+        {
+            var clamped = Mathf.Clamp(value, Constants.Instance.MinObjectScale, Constants.Instance.MaxObjectScale);
+            _transform.localScale = Vector3.one * clamped;
+            Scaling?.Invoke(clamped);
+        }
+    }
 
 
     private Vector3 _prevPosition;
@@ -36,10 +69,21 @@ public class SceneTransform : ITransformable
         _prevPosition = _transform.position;
         _prevRotation = _transform.rotation;
 
-        Object.CheckStability();
+        _binding.Binded += OnBind;
+
+        Object.CheckStability(true);
     }
 
-    public void Disable() { }
+    public void Disable() 
+    {
+        _binding.Binded -= OnBind;
+    }
+
+    public void OnBind(Vector3 position, Quaternion rotating)
+    {
+        Moving?.Invoke(position);
+        Rotating?.Invoke(rotating);
+    }
 
     /// <summary>
     /// Совершает действия, когда объект перестаёт трансформироваться.
@@ -48,9 +92,10 @@ public class SceneTransform : ITransformable
     {
         if (!Object.IsStable)
         {
-            _transform.position = _prevPosition;
-            _transform.rotation = _prevRotation;
+            Position = _prevPosition;
+            Rotation = _prevRotation;
             _transform.localScale = _prevScale;
+            Scaling?.Invoke(_transform.localScale.x);
         }
         else
         {
@@ -67,8 +112,8 @@ public class SceneTransform : ITransformable
     /// <param name="targetPosition">Позиция, на которую нужно переместить объект.</param>
     public void MoveTo(Vector3 targetPosition)
     {
-        _transform.position = targetPosition;
-        Object.CheckStability();
+        Position = targetPosition;
+        Object.CheckStability(true);
     }
 
     /// <summary>
@@ -77,8 +122,15 @@ public class SceneTransform : ITransformable
     /// <param name="eulerAngles">Угол, к которому нужно повернуть объект.</param>
     public void RotateTo(Vector3 eulerAngles)
     {
-        _transform.rotation = Quaternion.Euler(eulerAngles);
-        Object.CheckStability();
+        Rotation = Quaternion.Euler(eulerAngles);
+        Object.CheckStability(false);
+    }
+
+    public void RotateLocaly(Vector3 eulerAngles)
+    {
+        _transform.Rotate(eulerAngles, Space.Self);
+        Rotation = _transform.rotation;
+        Object.CheckStability(false);
     }
 
     /// <summary>
@@ -87,8 +139,8 @@ public class SceneTransform : ITransformable
     /// <param name="mult">Во солько раз нужно увеличить объект.</param>
     public void ScaleTo(float mult)
     {
-        _transform.localScale = Vector3.one * Mathf.Clamp(mult, Constants.Instance.MinObjectScale, Constants.Instance.MaxObjectScale);
-        Object.CheckStability();
+        Scale = mult;
+        Object.CheckStability(false);
     }
 
     /// <summary>
@@ -113,7 +165,8 @@ public class SceneTransform : ITransformable
             ClampAxisScale(targetScale.z * scaleDiffMult / scaleDiff.z, _startScale.z)
         );
 
-        Object.CheckStability();
+        Scaling?.Invoke(_transform.localScale.x);
+        Object.CheckStability(false);
     }
 
     /// <summary>
@@ -157,15 +210,17 @@ public class SceneTransform : ITransformable
 
     public void SetTransformValue(TransformValue transformValue)
     {
-        _transform.position = transformValue.position;
-        _transform.rotation = transformValue.rotation;
+        Position = transformValue.position;
+        Rotation = transformValue.rotation;
+
         _transform.localScale = transformValue.localScale;
+        Scaling?.Invoke(_transform.localScale.x);
 
         _prevPosition = _transform.position;
         _prevRotation = _transform.rotation;
         _prevScale = _transform.localScale;
 
-        Object.CheckStability();
+        Object.CheckStability(true);
     }
 
     /// <summary>

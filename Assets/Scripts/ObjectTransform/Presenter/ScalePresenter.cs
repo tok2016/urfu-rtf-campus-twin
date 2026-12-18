@@ -8,56 +8,45 @@ public class ScalePresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        base.Enable(selectedObject);
+        _scaleInput.SetTextWithoutNotify(selectedObject.Transform.Scale.ToString());
 
-        _scaleInput.text = selectedObject.Transform.Scale.ToString();
-
-        _scaleInput.onSelect.AddListener(OnFocus);
-        _scaleInput.onDeselect.AddListener(OnBlur);
         _scaleInput.onValueChanged.AddListener(OnScaleInput);
         _scaleInput.onEndEdit.AddListener(OnScaleInputEnd);
 
-        //if (_object != null)
-        //    _object.Scaling += OnScaleChanged;
+        selectedObject.Transform.Scaling += OnScaleChanged;
+        base.Enable(selectedObject);
     }
 
     protected override void Disable()
     {
-        base.Disable();
-
-        _scaleInput.onSelect.RemoveListener(OnFocus);
-        _scaleInput.onDeselect.RemoveListener(OnBlur);
         _scaleInput.onValueChanged.RemoveListener(OnScaleInput);
         _scaleInput.onEndEdit.RemoveListener(OnScaleInputEnd);
 
-        //if (_object != null)
-        //    _object.Scaling -= OnScaleChanged;
-    }
+        if (_object != null)
+            _object.Transform.Scaling -= OnScaleChanged;
 
-    private void OnFocus(string selected)
-    {
-        _isFocused = true;
-    }
-
-    private void OnBlur(string selected)
-    {
-        _isFocused = false;
+        base.Disable();
     }
 
     private void OnScaleInput(string value)
     {
-        if (_isFocused && _object)
+        if (_object)
             _object.Transform.ScaleTo(Constants.Instance.TryParseFloat(_scaleInput.text));
+
+        _isFocused = true;
     }
 
     private void OnScaleInputEnd(string value)
     {
         if(_object)
             _object.Transform.OnHandleStop();
+
+        _isFocused = false;
     }
 
     private void OnScaleChanged(float scale)
     {
-        _scaleInput.text = scale.ToString();
+        if(!_isFocused)
+            _scaleInput.SetTextWithoutNotify(scale.ToString());
     }
 }

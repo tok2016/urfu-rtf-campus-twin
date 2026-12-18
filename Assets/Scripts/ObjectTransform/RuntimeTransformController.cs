@@ -10,8 +10,6 @@ public class RuntimeTransformController : MonoBehaviour
     [SerializeField] private RuntimeTransformHandle _transformHandle;
     [SerializeField] private RuntimeTransformHandle _additionalHandle;
 
-    private Quaternion _prevRot;
-
     private SceneObject _currentTarget;
 
     /// <value>Оси, которые можно трансформировать.</value>

@@ -8,39 +8,34 @@ public class PositionPresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        base.Enable(selectedObject);
-
-        _xInput.text = selectedObject.Transform.Position.x.ToString();
-        _yInput.text = selectedObject.Transform.Position.y.ToString();
-        _zInput.text = selectedObject.Transform.Position.z.ToString();
+        _xInput.SetTextWithoutNotify(selectedObject.Transform.Position.x.ToString());
+        _yInput.SetTextWithoutNotify(selectedObject.Transform.Position.y.ToString());
+        _zInput.SetTextWithoutNotify(selectedObject.Transform.Position.z.ToString());
 
         AttachInputHandlers(_xInput);
         AttachInputHandlers(_yInput);
         AttachInputHandlers(_zInput);
+
+        selectedObject.Transform.Moving += OnPositionChanged;
+
+        base.Enable(selectedObject);
     }
 
     protected override void Disable()
     {
-        base.Disable();
-
         DetachInputHandlers(_xInput);
         DetachInputHandlers(_yInput);
         DetachInputHandlers(_zInput);
-    }
 
-    private void OnFocus(string selected)
-    {
-        _isFocused = true;
-    }
+        if(_object)
+            _object.Transform.Moving -= OnPositionChanged;
 
-    private void OnBlur(string selected)
-    {
-        _isFocused = false;
+        base.Disable();
     }
 
     private void OnPositionInput(string value)
     {
-        if (_isFocused && _object)
+        if (_object)
         {
             var newPosition = new Vector3(
                 Constants.Instance.TryParseFloat(_xInput.text),
@@ -50,40 +45,38 @@ public class PositionPresenter : TransformPresenter
 
             _object.Transform.MoveTo(newPosition);
         }
+
+        _isFocused = true;
     }
 
     private void OnPositionInputEnd(string value)
     {
         if(_object)
             _object.Transform.OnHandleStop();
+
+        Debug.Log("end");
+        _isFocused = false;
     }
 
     private void OnPositionChanged(Vector3 position)
     {
-        _xInput.text = position.x.ToString();
-        _yInput.text = position.y.ToString();
-        _zInput.text = position.z.ToString();
+        if (!_isFocused)
+        {
+            _xInput.SetTextWithoutNotify(position.x.ToString());
+            _yInput.SetTextWithoutNotify(position.y.ToString());
+            _zInput.SetTextWithoutNotify(position.z.ToString());
+        }
     }
 
     private void AttachInputHandlers(TMP_InputField input)
     {
-        input.onSelect.AddListener(OnFocus);
-        input.onDeselect.AddListener(OnBlur);
         input.onValueChanged.AddListener(OnPositionInput);
         input.onEndEdit.AddListener(OnPositionInputEnd);
-
-        //if (_object)
-        //    _object.Moving += OnPositionChanged;
     }
 
     private void DetachInputHandlers(TMP_InputField input)
     {
-        input.onSelect.RemoveListener(OnFocus);
-        input.onDeselect.RemoveListener(OnBlur);
         input.onValueChanged.RemoveListener(OnPositionInput);
         input.onEndEdit.RemoveListener(OnPositionInputEnd);
-
-        //if (_object != null)
-        //    _object.Moving -= OnPositionChanged;
     }
 }

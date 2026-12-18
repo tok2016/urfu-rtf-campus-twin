@@ -7,32 +7,35 @@ public class NamePresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        base.Enable(selectedObject);
-        UpdateNameValue();
+        _nameInput.SetTextWithoutNotify(selectedObject.Name);
         _nameInput.onEndEdit.AddListener(OnNameInputEnd);
+
+        selectedObject.NameChanged += OnNameChanged;
+        base.Enable(selectedObject);
     }
 
     protected override void Disable()
     {
-        base.Disable();
         _nameInput.onEndEdit.RemoveListener(OnNameInputEnd);
+
+        if(_object)
+            _object.NameChanged -= OnNameChanged;
+
+        base.Disable();
     }
 
     private void OnNameInputEnd(string value)
     {
         //Проверить, есть ли на сцене объект с таким же именем.
-        if (_object != null)
+        if (_object)
         {
             var command = new NameCommand(_object, value);
-            command.Executed += UpdateNameValue;
-            command.Undone += UpdateNameValue;
             CommandBuffer.ExecuteCommand(command);
         }
     }
 
-    private void UpdateNameValue()
+    private void OnNameChanged(string value)
     {
-        if(_object != null)
-            _nameInput.text = _object.Name;
+        _nameInput.SetTextWithoutNotify(value);
     }
 }

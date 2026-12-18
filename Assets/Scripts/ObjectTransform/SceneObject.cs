@@ -1,12 +1,11 @@
 using System;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 public class SceneObject : MonoBehaviour
 {
     public event Action Enabled, Disabled;
-
+    public event Action<string> NameChanged;
 
     public string Name 
     { 
@@ -14,6 +13,7 @@ public class SceneObject : MonoBehaviour
         set
         {
             gameObject.name = value;
+            NameChanged?.Invoke(value);
         } 
     }
     public GameObject Asset => throw new System.NotImplementedException();
@@ -83,9 +83,9 @@ public class SceneObject : MonoBehaviour
         gameObject.SetActive(true);
     }
 
-    public void CheckStability()
+    public void CheckStability(bool checkBinding = true)
     {
-        IsStable = Binding.IsStable();
+        IsStable = Binding.IsStable(checkBinding);
         foreach(var material in _materials)
             material.SetColor("_EmissionColor", IsStable ? Color.black : Constants.Instance.ObjectWarningHighlight);
     }

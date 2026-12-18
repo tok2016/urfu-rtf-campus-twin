@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -5,6 +6,10 @@ using UnityEngine;
 /// </summary>
 public interface ITransformable
 {
+    public event Action<Vector3> Moving;
+    public event Action<Quaternion> Rotating;
+    public event Action<float> Scaling;
+
     public SceneObject Object { get; }
 
     /// <value>Позиция объекта.</value>

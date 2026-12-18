@@ -12,8 +12,6 @@ public class SurfacePresenter : TransformPresenter
     private int _prevMask = 0;
     private int _indexesSum = 0;
 
-    private bool _autoSelect = false;
-
     private void Awake()
     {
         var layersOptions = new List<TMP_Dropdown.OptionData>();
@@ -33,32 +31,32 @@ public class SurfacePresenter : TransformPresenter
     {
         if (selectedObject.Binding == null) return;
 
-        base.Enable(selectedObject);
-
-        _surfaceDropdown.value = LayersMaskToIndexMask(_object.Binding.SurfaceLayers);
+        _surfaceDropdown.SetValueWithoutNotify(LayersMaskToIndexMask(selectedObject.Binding.SurfaceLayers));
         _surfaceDropdown.onValueChanged.AddListener(OnLayerSelect);
 
         _prevMask = _surfaceDropdown.value;
+
+        selectedObject.Binding.SurfaceLayersChnaged += OnLayersChanged;
+        base.Enable(selectedObject);
     }
 
     protected override void Disable()
     {
         if (_object == null || _object.Binding == null) return;
 
-        base.Disable();
-
         _surfaceDropdown.onValueChanged.RemoveListener(OnLayerSelect);
+        _object.Binding.SurfaceLayersChnaged -= OnLayersChanged;
+
+        base.Disable();
+    }
+
+    private void OnLayersChanged(LayerMask surfaceLayers)
+    {
+        _surfaceDropdown.SetValueWithoutNotify(LayersMaskToIndexMask(surfaceLayers));
     }
 
     private void OnLayerSelect(int valueMask)
     {
-        if (_object == null || _object.Binding == null || _autoSelect)
-        {
-            _prevMask = valueMask;
-            _autoSelect = false;
-            return;
-        }
-
         var newLayers = _object.Binding.SurfaceLayers;
 
         if (valueMask == 0)
@@ -85,9 +83,6 @@ public class SurfacePresenter : TransformPresenter
         }
 
         var command = new SurfaceCommand(_object.Binding, newLayers);
-        command.Executed += UpdateSurfaceValue;
-        command.Undone += UpdateSurfaceValue;
-
         CommandBuffer.ExecuteCommand(command);
 
         _prevMask = valueMask;
@@ -104,14 +99,5 @@ public class SurfacePresenter : TransformPresenter
         }
 
         return indexMask;
-    }
-
-    private void UpdateSurfaceValue()
-    {
-        if (_object != null && _object.Binding != null) 
-        {
-            _autoSelect = true;
-            _surfaceDropdown.value = LayersMaskToIndexMask(_object.Binding.SurfaceLayers);
-        }
     }
 }

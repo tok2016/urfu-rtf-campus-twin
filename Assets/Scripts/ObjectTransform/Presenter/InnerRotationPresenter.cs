@@ -27,18 +27,23 @@ public class InnerRotationPresenter : TransformPresenter
         _zInput.options = _angles;
     }
 
-    protected override void Enable(ITransformable selectedObject)
+    protected override void Enable(SceneObject selectedObject)
     {
         base.Enable(selectedObject);
 
-        //Обновить внутренние углы. 
+        if (selectedObject.Binding != null)
+        {
+            _xInput.value = SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.x);
+            _yInput.value = SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.y);
+            _zInput.value = SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.z);
+        }
 
         AttachInputHandlers(_xInput);
         AttachInputHandlers(_yInput);
         AttachInputHandlers(_zInput);
 
-        if (_transformable != null)
-            _transformable.RotatingInner += OnRotationChanged;
+        //if (_object)
+        //    _object.RotatingInner += OnRotationChanged;
     }
 
     protected override void Disable()
@@ -49,8 +54,8 @@ public class InnerRotationPresenter : TransformPresenter
         DetachInputHandlers(_yInput);
         DetachInputHandlers(_zInput);
 
-        if (_transformable != null)
-            _transformable.RotatingInner -= OnRotationChanged;
+        //if (_object)
+        //    _object.RotatingInner -= OnRotationChanged;
     }
 
     private void OnRotationChanged(Vector3 eulerAngles)
@@ -80,7 +85,7 @@ public class InnerRotationPresenter : TransformPresenter
 
     private void OnRotationSelect(int valueIndex)
     {
-        if (_autoSelect)
+        if (_autoSelect || !_object)
         {
             _autoSelect = false;
             return;
@@ -92,8 +97,8 @@ public class InnerRotationPresenter : TransformPresenter
             Constants.Instance.TryParseFloat(_zInput.options[_zInput.value].text)
         );
 
-        _transformable?.RotateInnerTo(newRotation);
-        _transformable?.OnTransformStop();
+        _object.Binding.RotateTo(newRotation);
+        _object.Binding.OnHandleStop();
     }
 
     private void AttachInputHandlers(TMP_Dropdown dropdown)

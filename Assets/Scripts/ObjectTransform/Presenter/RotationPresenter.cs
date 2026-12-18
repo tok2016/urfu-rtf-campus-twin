@@ -8,19 +8,19 @@ public class RotationPresenter : TransformPresenter
     private bool _isFocused = false;
     private float _prevAngle = 0;
 
-    protected override void Enable(ITransformable selectedObject)
+    protected override void Enable(SceneObject selectedObject)
     {
         base.Enable(selectedObject);
 
-        _rotationInput.text = GetLocalYAngle(selectedObject.Transform.rotation).ToString();
+        _rotationInput.text = GetLocalYAngle(selectedObject.Transform.Rotation).ToString();
 
         _rotationInput.onSelect.AddListener(OnFocus);
         _rotationInput.onDeselect.AddListener(OnBlur);
         _rotationInput.onValueChanged.AddListener(OnRotationInput);
         _rotationInput.onEndEdit.AddListener(OnRotationInputEnd);
 
-        if (_transformable != null)
-            _transformable.Rotating += OnRotationChanged;
+        //if (_object != null)
+        //    _object.Rotating += OnRotationChanged;
 
         _prevAngle = 0;
     }
@@ -34,8 +34,8 @@ public class RotationPresenter : TransformPresenter
         _rotationInput.onValueChanged.RemoveListener(OnRotationInput);
         _rotationInput.onEndEdit.RemoveListener(OnRotationInputEnd);
 
-        if (_transformable != null)
-            _transformable.Rotating -= OnRotationChanged;
+        //if (_object != null)
+        //    _object.Rotating -= OnRotationChanged;
     }
 
     private void OnFocus(string selected)
@@ -50,18 +50,19 @@ public class RotationPresenter : TransformPresenter
 
     private void OnRotationInput(string value)
     {
-        if (!_isFocused || _transformable == null) return;
+        if (!_isFocused || !_object) return;
 
         var yAngle = Constants.Instance.TryParseFloat(_rotationInput.text);
-        _transformable.Transform.Rotate(0, yAngle - _prevAngle, 0);
+        //_object.Transform.Rotate(0, yAngle - _prevAngle, 0);
 
-        _transformable?.RotateTo(_transformable.Transform.eulerAngles);
+        _object.Transform.RotateTo(_object.Transform.Rotation.eulerAngles);
         _prevAngle = yAngle;
     }
 
     private void OnRotationInputEnd(string value)
     {
-        _transformable?.OnTransformStop();
+        if(_object)
+            _object.Transform.OnHandleStop();
     }
 
     private void OnRotationChanged(Vector3 rotation)

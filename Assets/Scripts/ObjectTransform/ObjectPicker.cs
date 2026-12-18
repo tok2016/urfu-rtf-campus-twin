@@ -8,7 +8,7 @@ public class ObjectPicker : MonoBehaviour
     [SerializeField] private float _minShiftToStop = 0.1f;
     private bool _wasHoveredOnHandler = false;
 
-    public static event Action<ITransformable> ObjectSelected;
+    public static event Action<SceneObject> ObjectSelected;
     public static event Action ObjectReleased;
 
     [Header("Pick input")]
@@ -21,17 +21,17 @@ public class ObjectPicker : MonoBehaviour
 
     private Vector2 _startMousePosition;
 
-    private ITransformable _transformable;
-    private ITransformable Transformable 
+    private SceneObject _object;
+    private SceneObject SelectedObject 
     { 
         get 
         {
-            return _transformable;
+            return _object;
         }
         
         set 
         {
-            _transformable = value;
+            _object = value;
         } 
     }
 
@@ -74,21 +74,21 @@ public class ObjectPicker : MonoBehaviour
     {
         if (_selectAction.action.IsPressed())
         {
-            if (Transformable?.ObjectToDrag != null)
+            if (SelectedObject != null && SelectedObject.Binding != null)
             {
                 RaycastHit hit;
                 var hitted = Physics.Raycast(
                     Camera.main.ScreenPointToRay(_dragAction.action.ReadValue<Vector2>()),
                     out hit,
                     _rayMaxDistance,
-                    Transformable.ObjectToDrag.SurfaceLayers | _handlersMask);
+                    SelectedObject.Binding.SurfaceLayers | _handlersMask);
 
                 if (hitted 
                     && Constants.Instance.DoesHaveTheLayer(
-                        Transformable.ObjectToDrag.SurfaceLayers, 
+                        SelectedObject.Binding.SurfaceLayers, 
                         hit.transform.gameObject.layer)
                     )
-                    Transformable.ObjectToDrag.Drag(hit.point, new Surface(hit.normal, hit.transform));
+                    SelectedObject.Binding.Bind(hit.point, new Surface(hit.normal, hit.transform));
             }
         }
     }
@@ -103,18 +103,16 @@ public class ObjectPicker : MonoBehaviour
             if (_uiPointer && _uiPointer.IsPointingToUI(_dragAction.action.ReadValue<Vector2>()))
                 return;
 
-            RaycastHit hit;
             var hitted = Physics.Raycast(
                 Camera.main.ScreenPointToRay(_dragAction.action.ReadValue<Vector2>()),
-                out hit,
+                out RaycastHit hit,
                 _rayMaxDistance);
             
             ReleaseCurrentObject();
 
             if (hitted)
             {
-                var handleable = hit.transform.GetComponent<IHandleable>();
-                Transformable = handleable?.ObjectToTransform;
+                SelectedObject = hit.transform.GetComponentInParent<SceneObject>();
                 _startMousePosition = _dragAction.action.ReadValue<Vector2>();
             }
         }
@@ -135,18 +133,18 @@ public class ObjectPicker : MonoBehaviour
     /// </summary>
     private void SelectCurrentObject()
     {
-        if (Transformable != null)
+        if (SelectedObject != null)
         {
             var currentMousePosition = _dragAction.action.ReadValue<Vector2>();
 
-            Transformable.ObjectToDrag?.OnDragStop();
+            SelectedObject.Binding?.OnHandleStop();
             if((_startMousePosition - currentMousePosition).magnitude > _minShiftToStop)
-                Transformable.OnTransformStop();
+                SelectedObject.Transform.OnHandleStop();
 
-            ObjectSelected?.Invoke(Transformable);
+            ObjectSelected?.Invoke(SelectedObject);
         }
 
-        Transformable = null;
+        SelectedObject = null;
     }
 
     /// <summary>
@@ -154,7 +152,7 @@ public class ObjectPicker : MonoBehaviour
     /// </summary>
     private void ReleaseCurrentObject()
     {
-        Transformable = null;
+        SelectedObject = null;
         ObjectReleased?.Invoke();
     }
 
@@ -162,9 +160,9 @@ public class ObjectPicker : MonoBehaviour
     /// Выбирает только что вставленный объект.
     /// </summary>
     /// <param name="newObject">Новый объект, который нужно выбрать.</param>
-    private void OnObjectPasted(ITransformable newObject)
+    private void OnObjectPasted(SceneObject newObject)
     {
-        Transformable = newObject;
+        SelectedObject = newObject;
         SelectCurrentObject();
         _startMousePosition = _dragAction.action.ReadValue<Vector2>();
     }

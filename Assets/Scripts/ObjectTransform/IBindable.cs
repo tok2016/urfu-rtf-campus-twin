@@ -5,6 +5,7 @@ using UnityEngine;
 /// </summary>
 public interface IBindable : IHandleable
 {
+
     /// <summary>
     /// Совершает действия при прекращении вращения.
     /// </summary>
@@ -48,7 +49,7 @@ public interface IBindable : IHandleable
     /// </summary>
     /// <param name="collider">Кубический коллайдер для объекта.</param>
     /// <param name="objectToTransform">Объект, который будет перемещаться и масштабироваться.</param>
-    public void Initialize(BoxCollider collider, ITransformable objectToTransform);
+    public void Initialize(BoxCollider collider, ITransformable2 objectToTransform);
 
     /// <summary>
     /// Рассчитывает реальный текущий размер объекта в глобальном пространстве.

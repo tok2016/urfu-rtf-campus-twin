@@ -2,10 +2,10 @@ using UnityEngine;
 
 public class NameCommand : Command
 {
-    private IAssetInstance _object;
+    private SceneObject _object;
     private string _prevName, _newName;
 
-    public NameCommand(IAssetInstance objectToRename, string newName)
+    public NameCommand(SceneObject objectToRename, string newName)
     {
         _object = objectToRename;
         _newName = newName;

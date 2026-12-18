@@ -6,13 +6,13 @@ public class PositionPresenter : TransformPresenter
     [SerializeField] private TMP_InputField _xInput, _yInput, _zInput;
     private bool _isFocused = false;
 
-    protected override void Enable(ITransformable selectedObject)
+    protected override void Enable(SceneObject selectedObject)
     {
         base.Enable(selectedObject);
 
-        _xInput.text = selectedObject.Transform.position.x.ToString();
-        _yInput.text = selectedObject.Transform.position.y.ToString();
-        _zInput.text = selectedObject.Transform.position.z.ToString();
+        _xInput.text = selectedObject.Transform.Position.x.ToString();
+        _yInput.text = selectedObject.Transform.Position.y.ToString();
+        _zInput.text = selectedObject.Transform.Position.z.ToString();
 
         AttachInputHandlers(_xInput);
         AttachInputHandlers(_yInput);
@@ -40,7 +40,7 @@ public class PositionPresenter : TransformPresenter
 
     private void OnPositionInput(string value)
     {
-        if (_isFocused)
+        if (_isFocused && _object)
         {
             var newPosition = new Vector3(
                 Constants.Instance.TryParseFloat(_xInput.text),
@@ -48,13 +48,14 @@ public class PositionPresenter : TransformPresenter
                 Constants.Instance.TryParseFloat(_zInput.text)
             );
 
-            _transformable?.MoveTo(newPosition);
+            _object.Transform.MoveTo(newPosition);
         }
     }
 
     private void OnPositionInputEnd(string value)
     {
-        _transformable?.OnTransformStop();
+        if(_object)
+            _object.Transform.OnHandleStop();
     }
 
     private void OnPositionChanged(Vector3 position)
@@ -71,8 +72,8 @@ public class PositionPresenter : TransformPresenter
         input.onValueChanged.AddListener(OnPositionInput);
         input.onEndEdit.AddListener(OnPositionInputEnd);
 
-        if (_transformable != null)
-            _transformable.Moving += OnPositionChanged;
+        //if (_object)
+        //    _object.Moving += OnPositionChanged;
     }
 
     private void DetachInputHandlers(TMP_InputField input)
@@ -82,7 +83,7 @@ public class PositionPresenter : TransformPresenter
         input.onValueChanged.RemoveListener(OnPositionInput);
         input.onEndEdit.RemoveListener(OnPositionInputEnd);
 
-        if (_transformable != null)
-            _transformable.Moving -= OnPositionChanged;
+        //if (_object != null)
+        //    _object.Moving -= OnPositionChanged;
     }
 }

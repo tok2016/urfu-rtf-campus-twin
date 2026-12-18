@@ -6,7 +6,7 @@ public class Inspector : MonoBehaviour
     [SerializeField] private GameObject _form;
     [SerializeField] private GameObject _emptyMessage;
 
-    public static event Action<ITransformable> Enabled;
+    public static event Action<SceneObject> Enabled;
     public static event Action Disabled;
 
     private void Start()
@@ -21,7 +21,7 @@ public class Inspector : MonoBehaviour
         ObjectPicker.ObjectReleased += DisableFields;
     }
 
-    private void EnableFields(ITransformable selectedObject)
+    private void EnableFields(SceneObject selectedObject)
     {
         _emptyMessage.SetActive(false);
         _form.SetActive(true);

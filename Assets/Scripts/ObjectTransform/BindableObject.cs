@@ -15,15 +15,18 @@ public class BindableObject : MonoBehaviour, IBindable
     private Vector3 _prevChildPosition;
 
     public Transform Transform => transform;
-    public ITransformable ObjectToTransform {  get; private set; }
-    [SerializeField] private Transform _testSphere;
+    public ITransformable2 ObjectToTransform {  get; private set; }
+
+    public Vector3 Position => transform.localPosition;
+    public Quaternion Rotation => transform.localRotation;
+    public float Scale => transform.localScale.x;
 
     private void Awake()
     {
-        Initialize(GetComponent<BoxCollider>(), transform.GetComponentInParent<ITransformable>());
+        Initialize(GetComponent<BoxCollider>(), transform.GetComponentInParent<ITransformable2>());
     }
 
-    public void Initialize(BoxCollider collider, ITransformable objectToTransform)
+    public void Initialize(BoxCollider collider, ITransformable2 objectToTransform)
     {
         _collider = collider;
         ObjectToTransform = objectToTransform;
@@ -111,43 +114,48 @@ public class BindableObject : MonoBehaviour, IBindable
         _collider.center = _child.localPosition;
     }
 
-    public void SetTransformValue(TransformValue transformValue)
-    {
-        transform.localRotation = transformValue.localRotation;
+    //public void SetTransformValue(TransformValue transformValue)
+    //{
+    //    transform.localRotation = transformValue.localRotation;
 
-        if (_child != null)
-        {
-            _child.localPosition = transformValue.localPosition;
-            _collider.center = _child.localPosition;
-        }
+    //    if (_child != null)
+    //    {
+    //        _child.localPosition = transformValue.localPosition;
+    //        _collider.center = _child.localPosition;
+    //    }
 
-        _prevRotation = transform.localRotation;
-        _prevChildPosition = _child?.localPosition ?? Vector3.zero;
-    }
+    //    _prevRotation = transform.localRotation;
+    //    _prevChildPosition = _child?.localPosition ?? Vector3.zero;
+    //}
 
-    public Command FormTransformCommand()
-    {
-        var prevTransform = new TransformValue(
-            transform.position, 
-            _prevChildPosition, 
-            transform.rotation,
-            _prevRotation, 
-            transform.localScale
-        );
+    //public Command FormTransformCommand()
+    //{
+    //    var prevTransform = new TransformValue(
+    //        transform.position, 
+    //        _prevChildPosition, 
+    //        transform.rotation,
+    //        _prevRotation, 
+    //        transform.localScale
+    //    );
 
-        var targetTransform = new TransformValue(
-            transform.position,
-            _child?.localPosition ?? _prevChildPosition,
-            transform.rotation,
-            transform.localRotation,
-            transform.localScale
-        );
+    //    var targetTransform = new TransformValue(
+    //        transform.position,
+    //        _child?.localPosition ?? _prevChildPosition,
+    //        transform.rotation,
+    //        transform.localRotation,
+    //        transform.localScale
+    //    );
 
-        return new TransformCommand(this, prevTransform, targetTransform);
-    }
+    //    return new TransformCommand(this, prevTransform, targetTransform);
+    //}
 
     public Vector3 GetCurrentGlobalScale(Vector3 parentLocalScale) =>
         new Vector3(_startChildScale.x * parentLocalScale.x,
             _startChildScale.y * parentLocalScale.y,
             _startChildScale.z * parentLocalScale.z);
+
+    public void ScaleTo(Vector3 targetScale)
+    {
+        throw new System.NotImplementedException();
+    }
 }

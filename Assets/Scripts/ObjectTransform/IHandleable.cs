@@ -6,20 +6,11 @@ using UnityEngine;
 public interface IHandleable
 {
     /// <value>Объект, который нужно трансформировать.</value>
-    public ITransformable ObjectToTransform { get; }
-
-    /// <value>Transform объекта.</value>
-    public Transform Transform { get; }
+    public ITransformable2 ObjectToTransform { get; }
 
     /// <summary>
-    /// Меняет позицию, вращение и масштаб объекта на переданные значения.
+    /// Масштабирует объект в заданное значение.
     /// </summary>
-    /// <param name="transformValue">Новые позиция, вращение и масштаб.</param>
-    public void SetTransformValue(TransformValue transformValue);
-
-    /// <summary>
-    /// Создаёт команду трансформации для буфера.
-    /// </summary>
-    /// <returns>Команда трансформации для буфера.</returns>
-    public Command FormTransformCommand();
+    /// <param name="targetScale">Целевой размер объекта.</param>
+    public void ScaleTo(Vector3 targetScale);
 }

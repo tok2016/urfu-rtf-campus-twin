@@ -2,25 +2,25 @@ using UnityEngine;
 
 public class SurfaceCommand : Command
 {
-    private IDraggable _draggable;
+    private readonly Binding _binding;
     private LayerMask _prevLayers, _newLayers;
 
-    public SurfaceCommand(IDraggable draggable, LayerMask newLayers)
+    public SurfaceCommand(Binding binding, LayerMask newLayers)
     {
-        _draggable = draggable;
+        _binding = binding;
         _newLayers = newLayers;
-        _prevLayers = draggable.SurfaceLayers;
+        _prevLayers = binding.SurfaceLayers;
     }
 
     public override void Execute()
     {
-        _draggable.SurfaceLayers = _newLayers;
+        _binding.SurfaceLayers = _newLayers;
         base.Execute();
     }
 
     public override void Undo()
     {
-        _draggable.SurfaceLayers = _prevLayers;
+        _binding.SurfaceLayers = _prevLayers;
         base.Undo();
     }
 }

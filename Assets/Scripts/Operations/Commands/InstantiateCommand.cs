@@ -5,13 +5,13 @@ using UnityEngine;
 /// </summary>
 public class InstantiateCommand : Command
 {
-    private readonly ITransformable _instanitatedObject;
+    private readonly SceneObject _instanitatedObject;
 
     /// <summary>
     /// Класс не создаёт новый объект и требует ссылку на уже созданный объект.
     /// </summary>
     /// <param name="instanitatedObject">Объект, создание которого управляется командой.</param>
-    public InstantiateCommand(ITransformable instanitatedObject)
+    public InstantiateCommand(SceneObject instanitatedObject)
     {
         _instanitatedObject = instanitatedObject;
     }
@@ -22,7 +22,7 @@ public class InstantiateCommand : Command
     public override void Execute()
     {
         if (_instanitatedObject != null)
-            _instanitatedObject.Transform.gameObject.SetActive(true);
+            _instanitatedObject.Recover();
 
         base.Execute();
     }
@@ -33,7 +33,7 @@ public class InstantiateCommand : Command
     public override void Undo()
     {
         if (_instanitatedObject != null)
-            _instanitatedObject.Transform.gameObject.SetActive(false);
+            _instanitatedObject.Delete();
 
         base.Undo();
     }
@@ -46,8 +46,8 @@ public class InstantiateCommand : Command
         try
         {
             if (_instanitatedObject != null
-                && !_instanitatedObject.Transform.gameObject.activeInHierarchy)
-                MonoBehaviour.Destroy(_instanitatedObject.Transform.gameObject);
+                && !_instanitatedObject.IsActive)
+                _instanitatedObject.Destroy();
 
             base.OnDelete();
         }

@@ -29,13 +29,13 @@ public class SurfacePresenter : TransformPresenter
         _surfaceDropdown.options = layersOptions;
     }
 
-    protected override void Enable(ITransformable selectedObject)
+    protected override void Enable(SceneObject selectedObject)
     {
-        if (selectedObject.ObjectToDrag == null) return;
+        if (selectedObject.Binding == null) return;
 
         base.Enable(selectedObject);
 
-        _surfaceDropdown.value = LayersMaskToIndexMask(_transformable.ObjectToDrag.SurfaceLayers);
+        _surfaceDropdown.value = LayersMaskToIndexMask(_object.Binding.SurfaceLayers);
         _surfaceDropdown.onValueChanged.AddListener(OnLayerSelect);
 
         _prevMask = _surfaceDropdown.value;
@@ -43,7 +43,7 @@ public class SurfacePresenter : TransformPresenter
 
     protected override void Disable()
     {
-        if (_transformable?.ObjectToDrag == null) return;
+        if (_object == null || _object.Binding == null) return;
 
         base.Disable();
 
@@ -52,14 +52,14 @@ public class SurfacePresenter : TransformPresenter
 
     private void OnLayerSelect(int valueMask)
     {
-        if (_transformable?.ObjectToDrag == null || _autoSelect)
+        if (_object == null || _object.Binding == null || _autoSelect)
         {
             _prevMask = valueMask;
             _autoSelect = false;
             return;
         }
 
-        var newLayers = _transformable.ObjectToDrag.SurfaceLayers;
+        var newLayers = _object.Binding.SurfaceLayers;
 
         if (valueMask == 0)
         {
@@ -84,7 +84,7 @@ public class SurfacePresenter : TransformPresenter
             }
         }
 
-        var command = new SurfaceCommand(_transformable.ObjectToDrag, newLayers);
+        var command = new SurfaceCommand(_object.Binding, newLayers);
         command.Executed += UpdateSurfaceValue;
         command.Undone += UpdateSurfaceValue;
 
@@ -108,10 +108,10 @@ public class SurfacePresenter : TransformPresenter
 
     private void UpdateSurfaceValue()
     {
-        if (_transformable.ObjectToDrag != null) 
+        if (_object != null && _object.Binding != null) 
         {
             _autoSelect = true;
-            _surfaceDropdown.value = LayersMaskToIndexMask(_transformable.ObjectToDrag.SurfaceLayers);
+            _surfaceDropdown.value = LayersMaskToIndexMask(_object.Binding.SurfaceLayers);
         }
     }
 }

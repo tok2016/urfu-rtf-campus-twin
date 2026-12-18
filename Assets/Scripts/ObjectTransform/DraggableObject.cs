@@ -3,21 +3,6 @@ using System.Linq;
 using UnityEngine;
 
 /// <summary>
-/// Представляет поверхность (плоскость) с нормалью и Transform.
-/// </summary>
-public struct Surface
-{
-    public Surface(Vector3 normal, Transform transform)
-    {
-        this.normal = normal;
-        this.transform = transform;
-    }
-
-    public Vector3 normal;
-    public Transform transform;
-}
-
-/// <summary>
 /// Представляет объект, который можно перетаскивать и трансформировать.
 /// </summary>
 public class DraggableObject : MonoBehaviour, IDraggable
@@ -62,9 +47,13 @@ public class DraggableObject : MonoBehaviour, IDraggable
         }
     }
 
+    public Vector3 Position => transform.position;
+    public Quaternion Rotation => transform.rotation;
+    public float Scale => transform.localScale.x;
+
     public Transform Transform => transform;
 
-    public ITransformable ObjectToTransform => this;
+    public ITransformable2 ObjectToTransform => this;
     public IDraggable ObjectToDrag => this;
 
     public string Name
@@ -81,6 +70,8 @@ public class DraggableObject : MonoBehaviour, IDraggable
 
     //Нужна ссылка на модель.
     public GameObject Asset => gameObject;
+
+    public SceneObject Object => throw new NotImplementedException();
 
     public event Action<Vector3> Moving;
     public event Action<Vector3> Rotating;
@@ -164,11 +155,11 @@ public class DraggableObject : MonoBehaviour, IDraggable
             transform.rotation = _prevRotation;
             transform.localScale = _prevScale;
         }
-        else
-        {
-            var command = FormTransformCommand();
-            CommandBuffer.ExecuteCommand(command);
-        }
+        //else
+        //{
+        //    var command = FormTransformCommand();
+        //    CommandBuffer.ExecuteCommand(command);
+        //}
 
         _binding.OnRelease(IsStable);
         IsStable = !_binding.CheckIntersection(_surface, transform.localScale);
@@ -274,40 +265,40 @@ public class DraggableObject : MonoBehaviour, IDraggable
         return transform.TransformPoint(localPosition);
     }
 
-    public void SetTransformValue(TransformValue transformValue)
-    {
-        transform.position = transformValue.position;
-        transform.rotation = transformValue.rotation;
-        transform.localScale = transformValue.localScale;
+    //public void SetTransformValue(TransformValue transformValue)
+    //{
+    //    transform.position = transformValue.position;
+    //    transform.rotation = transformValue.rotation;
+    //    transform.localScale = transformValue.localScale;
 
-        _prevPosition = transform.position;
-        _prevRotation = transform.rotation;
-        _prevScale = transform.localScale;
+    //    _prevPosition = transform.position;
+    //    _prevRotation = transform.rotation;
+    //    _prevScale = transform.localScale;
 
-        CheckStability();
-    }
+    //    CheckStability();
+    //}
 
-    public Command FormTransformCommand()
-    {
-        var bindingCommand = _binding.FormTransformCommand();
+    //public Command FormTransformCommand()
+    //{
+    //    var bindingCommand = _binding.FormTransformCommand();
 
-        var prevTransform = new TransformValue(
-            _prevPosition,
-            transform.localPosition,
-            _prevRotation,
-            transform.localRotation,
-            _prevScale
-        );
+    //    var prevTransform = new TransformValue(
+    //        _prevPosition,
+    //        transform.localPosition,
+    //        _prevRotation,
+    //        transform.localRotation,
+    //        _prevScale
+    //    );
 
-        var targetTransform = new TransformValue(transform);
+    //    var targetTransform = new TransformValue(transform);
 
-        var command = new TransformCommand(this, prevTransform, targetTransform);
+    //    var command = new TransformCommand(this, prevTransform, targetTransform);
 
-        bindingCommand.Executed += command.Execute;
-        bindingCommand.Undone += command.Undo;
+    //    bindingCommand.Executed += command.Execute;
+    //    bindingCommand.Undone += command.Undo;
 
-        return bindingCommand;
-    }
+    //    return bindingCommand;
+    //}
 
     /// <summary>
     /// Ограничивает размер измерения размера объекта.

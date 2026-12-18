@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Поведение для любых классов, чьи объекты можно перетаскивать.
 /// </summary>
-public interface IDraggable : ITransformable
+public interface IDraggable : ITransformable2
 {
     /// <value>Слои поверхностей, на которые объект может быть размещён.</value>
     public LayerMask SurfaceLayers { get; set; }

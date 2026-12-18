@@ -2,7 +2,7 @@ using UnityEngine;
 
 public abstract class TransformPresenter : MonoBehaviour
 {
-    protected ITransformable _transformable;
+    protected SceneObject _object;
 
     private void OnEnable()
     {
@@ -10,13 +10,13 @@ public abstract class TransformPresenter : MonoBehaviour
         Inspector.Disabled += Disable;
     }
 
-    protected virtual void Enable(ITransformable selectedObject)
+    protected virtual void Enable(SceneObject selectedObject)
     {
-        _transformable = selectedObject;
+        _object = selectedObject;
     }
     protected virtual void Disable()
     {
-        _transformable = null;
+        _object = null;
     }
 
     private void OnDisable()

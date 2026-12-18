@@ -5,7 +5,7 @@ public class NamePresenter : TransformPresenter
 {
     [SerializeField] private TMP_InputField _nameInput;
 
-    protected override void Enable(ITransformable selectedObject)
+    protected override void Enable(SceneObject selectedObject)
     {
         base.Enable(selectedObject);
         UpdateNameValue();
@@ -21,9 +21,9 @@ public class NamePresenter : TransformPresenter
     private void OnNameInputEnd(string value)
     {
         //Проверить, есть ли на сцене объект с таким же именем.
-        if (_transformable != null)
+        if (_object != null)
         {
-            var command = new NameCommand(_transformable, value);
+            var command = new NameCommand(_object, value);
             command.Executed += UpdateNameValue;
             command.Undone += UpdateNameValue;
             CommandBuffer.ExecuteCommand(command);
@@ -32,7 +32,7 @@ public class NamePresenter : TransformPresenter
 
     private void UpdateNameValue()
     {
-        if(_transformable != null)
-            _nameInput.text = _transformable.Name;
+        if(_object != null)
+            _nameInput.text = _object.Name;
     }
 }

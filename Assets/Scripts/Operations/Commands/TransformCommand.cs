@@ -3,10 +3,10 @@
 /// </summary>
 public class TransformCommand : Command
 {
-    private IHandleable _objectToTransform;
+    private ITransformable _objectToTransform;
     private TransformValue _prevTransform, _targetTransform;
 
-    public TransformCommand(IHandleable objectToTransform, TransformValue prevTransformValue, TransformValue targetTransformValue)
+    public TransformCommand(ITransformable objectToTransform, TransformValue prevTransformValue, TransformValue targetTransformValue)
     {
         _objectToTransform = objectToTransform;
         _prevTransform = prevTransformValue;

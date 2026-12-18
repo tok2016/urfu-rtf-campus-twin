@@ -5,9 +5,9 @@ using UnityEngine;
 /// </summary>
 public class DeleteCommand : Command
 {
-    private ITransformable _objectToDelete;
+    private readonly SceneObject _objectToDelete;
 
-    public DeleteCommand(ITransformable objectToDelete)
+    public DeleteCommand(SceneObject objectToDelete)
     {
         _objectToDelete = objectToDelete;
     }
@@ -18,7 +18,7 @@ public class DeleteCommand : Command
     public override void Execute()
     {
         if(_objectToDelete != null)
-            _objectToDelete.Transform.gameObject.SetActive(false);
+            _objectToDelete.Delete();
 
         base.Execute();
     }
@@ -29,7 +29,7 @@ public class DeleteCommand : Command
     public override void Undo()
     {
         if (_objectToDelete != null)
-            _objectToDelete.Transform.gameObject.SetActive(true);
+            _objectToDelete.Recover();
 
         base.Undo();
     }
@@ -42,8 +42,8 @@ public class DeleteCommand : Command
         try
         {
             if (_objectToDelete != null
-                && !_objectToDelete.Transform.gameObject.activeInHierarchy)
-                MonoBehaviour.Destroy(_objectToDelete.Transform.gameObject);
+                && !_objectToDelete.IsActive)
+                _objectToDelete.Destroy();
 
             base.OnDelete();
         }

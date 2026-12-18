@@ -10,7 +10,9 @@ public class RuntimeTransformController : MonoBehaviour
     [SerializeField] private RuntimeTransformHandle _transformHandle;
     [SerializeField] private RuntimeTransformHandle _additionalHandle;
 
-    private ITransformable _currentTarget;
+    private Quaternion _prevRot;
+
+    private SceneObject _currentTarget;
 
     /// <value>Оси, которые можно трансформировать.</value>
     public HandleAxes Axes 
@@ -101,15 +103,15 @@ public class RuntimeTransformController : MonoBehaviour
     /// Назначает RuntimeTransformHandle переданный трансформируемый объект, чтобы отобразить гизмо.
     /// </summary>
     /// <param name="target">Объект, для которого нужно отобразить гизмо для трансформации.</param>
-    public void AttachTarget(ITransformable target)
+    public void AttachTarget(SceneObject target)
     {
         if (target == null)
             DetachTarget();
         else
         {
             _currentTarget = target;
-            _transformHandle.target = _currentTarget.Transform;
-            _additionalHandle.target = _currentTarget.Transform.GetChild(0);
+            _transformHandle.target = _currentTarget.transform;
+            _additionalHandle.target = _currentTarget.transform.GetChild(0);
 
             _transformHandle.gameObject.SetActive(true);
             _additionalHandle.gameObject.SetActive(_transformHandle.gameObject.activeInHierarchy && TransformType == HandleType.ROTATION);
@@ -205,7 +207,7 @@ public class RuntimeTransformController : MonoBehaviour
     /// </summary>
     private void OnHandleGrabEnd()
     {
-        _currentTarget?.OnTransformStop();
+        _currentTarget?.Transform.OnHandleStop();
     }
 
     private void OnMainGizmoDragging()
@@ -221,7 +223,7 @@ public class RuntimeTransformController : MonoBehaviour
         }
     }
 
-    private void OnObjectPasteCancel(ITransformable pastedObject) 
+    private void OnObjectPasteCancel(SceneObject pastedObject) 
     {
         if (pastedObject == _currentTarget)
             DetachTarget();
@@ -230,24 +232,24 @@ public class RuntimeTransformController : MonoBehaviour
     private void OnTargetMove()
     {
         if(_currentTarget != null)
-            _currentTarget.MoveTo(_currentTarget.Transform.position);
+            _currentTarget.Transform.MoveTo(_currentTarget.Transform.Position);
     }
 
     private void OnTargetRotate()
     {
         if (_currentTarget != null)
         {
-            _currentTarget.RotateTo(_currentTarget.Transform.eulerAngles);
+            _currentTarget.Transform.RotateTo(_currentTarget.Transform.Rotation.eulerAngles);
 
-            var child = _currentTarget.Transform.GetChild(0);
+            var child = _currentTarget.transform.GetChild(0);
             if (child != null)
-                _currentTarget.RotateInnerTo(child.localEulerAngles);
+                _currentTarget.Binding.RotateTo(child.localEulerAngles);
         }
     }
 
     private void OnTargetScale()
     {
         if (_currentTarget != null)
-            _currentTarget.ScaleTo(_currentTarget.Transform.localScale);
+            _currentTarget.Transform.ScaleTo(_currentTarget.transform.localScale);
     }
 }

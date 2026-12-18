@@ -2,9 +2,9 @@ using System;
 using System.Linq;
 using UnityEngine;
 
-public class SceneObject : MonoBehaviour
+public class SceneObject : MonoBehaviour, ISceneObject
 {
-    public event Action Enabled, Disabled;
+    public event Action Enabled, Disabled, Selected;
     public event Action<string> NameChanged;
 
     public string Name 
@@ -23,8 +23,7 @@ public class SceneObject : MonoBehaviour
     public bool IsStable { get; private set; }
     
 
-    public SceneTransform Transform { get; private set; }
-    public Binding Binding { get; private set; }
+    public ITransformable Transform { get; private set; }
 
 
     [SerializeField] private LayerMask _surfaceLayers;
@@ -37,10 +36,8 @@ public class SceneObject : MonoBehaviour
         _materials = renderers.Select(x => x.material).ToArray();
 
         var bindingTransform = transform.GetChild(0);
-        Binding = new Binding(bindingTransform, transform, bindingTransform.GetChild(0), _collider, this);
-        Transform = new SceneTransform(transform, this, Binding);
-
-        Binding.SurfaceLayers = _surfaceLayers;
+        var binding = new Binding(bindingTransform, transform, bindingTransform.GetChild(0), _collider, this);
+        Transform = new BindableTransform(transform, this, binding);
     }
 
     private void OnEnable()
@@ -83,10 +80,21 @@ public class SceneObject : MonoBehaviour
         gameObject.SetActive(true);
     }
 
-    public void CheckStability(bool checkBinding = true)
+    public void CheckStability()
     {
-        IsStable = Binding.IsStable(checkBinding);
+        IsStable = Transform.IsStable;
         foreach(var material in _materials)
             material.SetColor("_EmissionColor", IsStable ? Color.black : Constants.Instance.ObjectWarningHighlight);
+    }
+
+    public void Select()
+    {
+        Selected?.Invoke();
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireCube(_collider.bounds.center, _collider.bounds.size);
     }
 }

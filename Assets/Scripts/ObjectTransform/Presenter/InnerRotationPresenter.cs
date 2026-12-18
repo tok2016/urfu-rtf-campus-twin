@@ -11,6 +11,9 @@ public class InnerRotationPresenter : TransformPresenter
 
     private List<TMP_Dropdown.OptionData> _angles;
 
+    private Binding _binding;
+
+
     private void Awake()
     {
         _angles = new List<TMP_Dropdown.OptionData>();
@@ -28,18 +31,24 @@ public class InnerRotationPresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        if (selectedObject.Binding != null)
+        if (selectedObject.Transform is BindableTransform bindTransform)
+            _binding = bindTransform.Binding;
+        else
         {
-            _xInput.SetValueWithoutNotify(SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.x));
-            _yInput.SetValueWithoutNotify(SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.y));
-            _zInput.SetValueWithoutNotify(SelectValueByAngle(selectedObject.Binding.Rotation.eulerAngles.z));
+            Disable();
+            return;
         }
+
+        _xInput.SetValueWithoutNotify(SelectValueByAngle(_binding.Rotation.eulerAngles.x));
+        _yInput.SetValueWithoutNotify(SelectValueByAngle(_binding.Rotation.eulerAngles.y));
+        _zInput.SetValueWithoutNotify(SelectValueByAngle(_binding.Rotation.eulerAngles.z));
 
         AttachInputHandlers(_xInput);
         AttachInputHandlers(_yInput);
         AttachInputHandlers(_zInput);
 
-        selectedObject.Binding.Rotating += OnRotationChanged;
+        _binding.Rotating += OnRotationChanged;
+
         base.Enable(selectedObject);
     }
 
@@ -49,8 +58,10 @@ public class InnerRotationPresenter : TransformPresenter
         DetachInputHandlers(_yInput);
         DetachInputHandlers(_zInput);
 
-        if (_object)
-            _object.Binding.Rotating -= OnRotationChanged;
+        if (_binding != null)
+            _binding.Rotating -= OnRotationChanged;
+
+        _binding = null;
 
         base.Disable();
     }
@@ -87,8 +98,8 @@ public class InnerRotationPresenter : TransformPresenter
             Constants.Instance.TryParseFloat(_zInput.options[_zInput.value].text)
         );
 
-        _object.Binding.RotateTo(newRotation);
-        _object.Binding.OnHandleStop();
+        _binding?.RotateTo(newRotation);
+        _binding?.OnHandleStop();
     }
 
     private void AttachInputHandlers(TMP_Dropdown dropdown)

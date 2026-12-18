@@ -72,24 +72,9 @@ public class ObjectPicker : MonoBehaviour
     /// </summary>
     private void CheckSelectDragging()
     {
-        if (_selectAction.action.IsPressed())
+        if (_selectAction.action.IsPressed() && SelectedObject != null)
         {
-            if (SelectedObject != null && SelectedObject.Binding != null)
-            {
-                RaycastHit hit;
-                var hitted = Physics.Raycast(
-                    Camera.main.ScreenPointToRay(_dragAction.action.ReadValue<Vector2>()),
-                    out hit,
-                    _rayMaxDistance,
-                    SelectedObject.Binding.SurfaceLayers | _handlersMask);
-
-                if (hitted 
-                    && Constants.Instance.DoesHaveTheLayer(
-                        SelectedObject.Binding.SurfaceLayers, 
-                        hit.transform.gameObject.layer)
-                    )
-                    SelectedObject.Binding.Bind(hit.point, new Surface(hit.normal, hit.transform));
-            }
+            SelectedObject.Transform.Drag(_dragAction.action.ReadValue<Vector2>());
         }
     }
 
@@ -137,7 +122,7 @@ public class ObjectPicker : MonoBehaviour
         {
             var currentMousePosition = _dragAction.action.ReadValue<Vector2>();
 
-            SelectedObject.Binding?.OnHandleStop();
+            SelectedObject.Select();
             if((_startMousePosition - currentMousePosition).magnitude > _minShiftToStop)
                 SelectedObject.Transform.OnHandleStop();
 

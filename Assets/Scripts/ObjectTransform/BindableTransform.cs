@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class SceneTransform : ITransformable
+public class BindableTransform : ITransformable
 {
     public event Action<Vector3> Moving;
     public event Action<Quaternion> Rotating;
@@ -9,8 +9,15 @@ public class SceneTransform : ITransformable
 
 
     private readonly Transform _transform;
-    public SceneObject Object { get; private set; }
+    public bool IsStable => _binding.IsStable;
+
+
+    private readonly SceneObject _object;
+    public ISceneObject Object => _object;
+
+
     private readonly Binding _binding;
+    public Binding Binding => _binding;
 
 
     public Vector3 Position
@@ -51,9 +58,9 @@ public class SceneTransform : ITransformable
     private readonly Vector3 _startScale;
 
 
-    public SceneTransform(Transform transform, SceneObject sceneObject, Binding binding)
+    public BindableTransform(Transform transform, SceneObject sceneObject, Binding binding)
     {
-        Object = sceneObject;
+        _object = sceneObject;
         _transform = transform;
         _binding = binding;
 
@@ -71,7 +78,7 @@ public class SceneTransform : ITransformable
 
         _binding.Binded += OnBind;
 
-        Object.CheckStability(true);
+        Object.CheckStability();
     }
 
     public void Disable() 
@@ -106,6 +113,22 @@ public class SceneTransform : ITransformable
         _binding.OnHandleStop();
     }
 
+    public void Drag(Vector2 screenPosition)
+    {
+        var hitted = Physics.Raycast(
+            Camera.main.ScreenPointToRay(screenPosition),
+            out RaycastHit hit,
+            1000,
+            _binding.SurfaceLayers | Constants.Instance.HandlersLayers);
+
+        if (hitted
+            && Constants.Instance.DoesHaveTheLayer(
+                _binding.SurfaceLayers,
+                hit.transform.gameObject.layer)
+            )
+            _binding.Bind(hit.point, new Surface(hit.normal, hit.transform));
+    }
+
     /// <summary>
     /// Перемещает объект на переданную позицию.
     /// </summary>
@@ -113,7 +136,7 @@ public class SceneTransform : ITransformable
     public void MoveTo(Vector3 targetPosition)
     {
         Position = targetPosition;
-        Object.CheckStability(true);
+        Object.CheckStability();
     }
 
     /// <summary>
@@ -123,14 +146,14 @@ public class SceneTransform : ITransformable
     public void RotateTo(Vector3 eulerAngles)
     {
         Rotation = Quaternion.Euler(eulerAngles);
-        Object.CheckStability(false);
+        _binding.RotateTo(_binding.Rotation.eulerAngles);
     }
 
     public void RotateLocaly(Vector3 eulerAngles)
     {
         _transform.Rotate(eulerAngles, Space.Self);
         Rotation = _transform.rotation;
-        Object.CheckStability(false);
+        Object.CheckStability();
     }
 
     /// <summary>
@@ -140,7 +163,7 @@ public class SceneTransform : ITransformable
     public void ScaleTo(float mult)
     {
         Scale = mult;
-        Object.CheckStability(false);
+        Object.CheckStability();
     }
 
     /// <summary>
@@ -166,24 +189,10 @@ public class SceneTransform : ITransformable
         );
 
         Scaling?.Invoke(_transform.localScale.x);
-        Object.CheckStability(false);
+        Object.CheckStability();
     }
 
-    /// <summary>
-    /// Вычисляет случайную позицию рядом с объектом на той же поверхности.
-    /// </summary>
-    /// <param name="direction">
-    /// Направление от центра объекта в двумерной плоскость.
-    /// Определяет, в какую сторону от центра объекта найти точку.
-    /// </param>
-    /// <returns>Случайная позиция рядом с объектом на той же поверхности.</returns>
-    public Vector3 GetNeighbourPosition(Vector2 direction)
-    {
-        var bindingSize = _binding.WorldScale;
-        var localPosition = new Vector3(bindingSize.x * direction.x, 0, bindingSize.z * direction.y);
-
-        return _transform.TransformPoint(localPosition);
-    }
+    public Vector3 GetNeighbourPosition(Vector2 direction) => _binding.GetNeighbourPosition(direction);
 
 
     public Command FormTransformCommand()
@@ -220,7 +229,7 @@ public class SceneTransform : ITransformable
         _prevRotation = _transform.rotation;
         _prevScale = _transform.localScale;
 
-        Object.CheckStability(true);
+        Object.CheckStability();
     }
 
     /// <summary>

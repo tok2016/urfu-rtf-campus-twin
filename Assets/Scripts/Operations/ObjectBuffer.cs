@@ -114,27 +114,11 @@ public static class ObjectBuffer
     {
         if(objectToPaste != null)
         {
-            if (objectToPaste.Binding != null)
-            {
-                RaycastHit hit;
-                var hitted = Physics.Raycast(
-                    Camera.main.ScreenPointToRay(mousePosition),
-                    out hit,
-                    1000,
-                    objectToPaste.Binding.SurfaceLayers
-                );
+            var direction = new Vector2(Mathf.Cos(s_NeighbourAngle), Mathf.Sin(s_NeighbourAngle));
+            var targetPosition = objectToPaste.Transform.GetNeighbourPosition(direction);
 
-                if (hitted)
-                {
-                    var transformable = InstantiatePastedObject(objectToPaste, hit.point);
-                    transformable.Binding.Bind(hit.point, new Surface(hit.normal, hit.transform));
-                    transformable.Binding.OnHandleStop();
-                }
-                else
-                    PasteObject(objectToPaste);
-            }
-            else
-                PasteObject(objectToPaste);
+            var newObject = InstantiatePastedObject(objectToPaste, targetPosition);
+            newObject.Transform.Drag(mousePosition);
         }
     }
 

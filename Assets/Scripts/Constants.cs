@@ -14,6 +14,8 @@ public class Constants : ScriptableObject
 
     public LayerMask ObjectsIntersectionLayers;
 
+    public LayerMask HandlersLayers;
+
     private static Constants _instance;
 
     public static Constants Instance

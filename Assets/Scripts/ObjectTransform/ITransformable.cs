@@ -10,7 +10,9 @@ public interface ITransformable
     public event Action<Quaternion> Rotating;
     public event Action<float> Scaling;
 
-    public SceneObject Object { get; }
+    public ISceneObject Object { get; }
+
+    public bool IsStable { get; }
 
     /// <value>Позиция объекта.</value>
     public Vector3 Position { get; }
@@ -25,6 +27,8 @@ public interface ITransformable
 
     public void Enable();
     public void Disable();
+
+    public void Drag(Vector2 screenPosition);
 
     /// <summary>
     /// Перемещает объект на переданную позицию.
@@ -61,4 +65,14 @@ public interface ITransformable
     /// </summary>
     /// <returns>Команда трансформации для буфера.</returns>
     public Command FormTransformCommand();
+
+    /// <summary>
+    /// Вычисляет случайную позицию рядом с объектом на той же поверхности.
+    /// </summary>
+    /// <param name="direction">
+    /// Направление от центра объекта в двумерной плоскость.
+    /// Определяет, в какую сторону от центра объекта найти точку.
+    /// </param>
+    /// <returns>Случайная позиция рядом с объектом на той же поверхности.</returns>
+    public Vector3 GetNeighbourPosition(Vector2 direction);
 }

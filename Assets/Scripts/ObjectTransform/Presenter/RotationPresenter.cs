@@ -7,15 +7,24 @@ public class RotationPresenter : TransformPresenter
 
     private float _prevAngle = 0;
     private bool _isFocused = false;
+    private BindableTransform _bindTransform;
 
     protected override void Enable(SceneObject selectedObject)
     {
-        _rotationInput.SetTextWithoutNotify(GetLocalYAngle(selectedObject.Transform.Rotation).ToString());
+        if (selectedObject.Transform is BindableTransform bindTransform)
+            _bindTransform = bindTransform;
+        else
+        {
+            Disable();
+            return;
+        }
+
+        _rotationInput.SetTextWithoutNotify(GetLocalYAngle(bindTransform.Rotation).ToString());
 
         _rotationInput.onValueChanged.AddListener(OnRotationInput);
         _rotationInput.onEndEdit.AddListener(OnRotationInputEnd);
 
-        selectedObject.Transform.Rotating += OnRotationChanged;
+        bindTransform.Rotating += OnRotationChanged;
         _prevAngle = 0;
 
         base.Enable(selectedObject);
@@ -26,18 +35,19 @@ public class RotationPresenter : TransformPresenter
         _rotationInput.onValueChanged.RemoveListener(OnRotationInput);
         _rotationInput.onEndEdit.RemoveListener(OnRotationInputEnd);
 
-        if (_object != null)
-            _object.Transform.Rotating -= OnRotationChanged;
+        if (_bindTransform != null)
+            _bindTransform.Rotating -= OnRotationChanged;
 
+        _bindTransform = null;
         base.Disable();
     }
 
     private void OnRotationInput(string value)
     {
-        if (!_object) return;
+        if (_bindTransform == null) return;
 
         var yAngle = Constants.Instance.TryParseFloat(_rotationInput.text);
-        _object.Transform.RotateLocaly(new Vector3(0, yAngle - _prevAngle, 0));
+        _bindTransform.RotateLocaly(new Vector3(0, yAngle - _prevAngle, 0));
 
         _prevAngle = yAngle;
         _isFocused = true;
@@ -45,9 +55,7 @@ public class RotationPresenter : TransformPresenter
 
     private void OnRotationInputEnd(string value)
     {
-        if(_object)
-            _object.Transform.OnHandleStop();
-
+        _bindTransform?.OnHandleStop();
         _isFocused = false;
     }
 

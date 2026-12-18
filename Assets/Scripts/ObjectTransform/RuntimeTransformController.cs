@@ -238,10 +238,6 @@ public class RuntimeTransformController : MonoBehaviour
         if (_currentTarget != null)
         {
             _currentTarget.Transform.RotateTo(_currentTarget.Transform.Rotation.eulerAngles);
-
-            var child = _currentTarget.transform.GetChild(0);
-            if (child != null)
-                _currentTarget.Binding.RotateTo(child.localEulerAngles);
         }
     }
 

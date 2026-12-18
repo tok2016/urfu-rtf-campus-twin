@@ -12,6 +12,8 @@ public class SurfacePresenter : TransformPresenter
     private int _prevMask = 0;
     private int _indexesSum = 0;
 
+    private Binding _binding;
+
     private void Awake()
     {
         var layersOptions = new List<TMP_Dropdown.OptionData>();
@@ -29,24 +31,31 @@ public class SurfacePresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        if (selectedObject.Binding == null) return;
+        if (selectedObject.Transform is BindableTransform bindTransform)
+            _binding = bindTransform.Binding;
+        else
+        {
+            Disable();
+            return;
+        }
 
-        _surfaceDropdown.SetValueWithoutNotify(LayersMaskToIndexMask(selectedObject.Binding.SurfaceLayers));
+        _surfaceDropdown.SetValueWithoutNotify(LayersMaskToIndexMask(_binding.SurfaceLayers));
         _surfaceDropdown.onValueChanged.AddListener(OnLayerSelect);
 
         _prevMask = _surfaceDropdown.value;
 
-        selectedObject.Binding.SurfaceLayersChnaged += OnLayersChanged;
+        _binding.SurfaceLayersChnaged += OnLayersChanged;
         base.Enable(selectedObject);
     }
 
     protected override void Disable()
     {
-        if (_object == null || _object.Binding == null) return;
-
         _surfaceDropdown.onValueChanged.RemoveListener(OnLayerSelect);
-        _object.Binding.SurfaceLayersChnaged -= OnLayersChanged;
 
+        if(_binding != null)
+            _binding.SurfaceLayersChnaged -= OnLayersChanged;
+
+        _binding = null;
         base.Disable();
     }
 
@@ -57,7 +66,9 @@ public class SurfacePresenter : TransformPresenter
 
     private void OnLayerSelect(int valueMask)
     {
-        var newLayers = _object.Binding.SurfaceLayers;
+        if (_binding == null) return;
+
+        var newLayers = _binding.SurfaceLayers;
 
         if (valueMask == 0)
         {
@@ -82,7 +93,7 @@ public class SurfacePresenter : TransformPresenter
             }
         }
 
-        var command = new SurfaceCommand(_object.Binding, newLayers);
+        var command = new SurfaceCommand(_binding, newLayers);
         CommandBuffer.ExecuteCommand(command);
 
         _prevMask = valueMask;

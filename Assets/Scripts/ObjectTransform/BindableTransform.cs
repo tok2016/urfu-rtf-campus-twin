@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 public class BindableTransform : ITransformable
@@ -13,7 +14,7 @@ public class BindableTransform : ITransformable
 
 
     private readonly SceneObject _object;
-    public ISceneObject Object => _object;
+    public SceneObject Object => _object;
 
 
     private readonly Binding _binding;
@@ -127,6 +128,23 @@ public class BindableTransform : ITransformable
                 hit.transform.gameObject.layer)
             )
             _binding.Bind(hit.point, new Surface(hit.normal, hit.transform));
+    }
+
+
+    public void PlaceAt(Vector2 screenPosition)
+    {
+        var hitted = Physics.Raycast(
+            Camera.main.ScreenPointToRay(screenPosition),
+            out RaycastHit hit,
+            1000,
+            _binding.SurfaceLayers);
+
+        if (hitted)
+        {
+            _transform.position = hit.point;
+            _binding.Bind(hit.point, new Surface(hit.normal, hit.transform));
+            _binding.OnHandleStop();
+        }
     }
 
     /// <summary>

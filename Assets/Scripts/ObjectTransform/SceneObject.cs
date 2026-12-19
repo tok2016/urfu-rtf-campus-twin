@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 
-public class SceneObject : MonoBehaviour, ISceneObject
+public class SceneObject : MonoBehaviour
 {
     public event Action Enabled, Disabled, Selected;
     public event Action<string> NameChanged;
@@ -36,8 +36,14 @@ public class SceneObject : MonoBehaviour, ISceneObject
         _materials = renderers.Select(x => x.material).ToArray();
 
         var bindingTransform = transform.GetChild(0);
-        var binding = new Binding(bindingTransform, transform, bindingTransform.GetChild(0), _collider, this);
+        var binding = new Binding(bindingTransform, transform, bindingTransform.GetChild(0), _collider, this, _surfaceLayers);
         Transform = new BindableTransform(transform, this, binding);
+    }
+
+    public void Initialize(BoxCollider collider, ITransformable transformable)
+    {
+        _collider = collider;
+        Transform = transformable;
     }
 
     private void OnEnable()

@@ -118,7 +118,7 @@ public static class ObjectBuffer
             var targetPosition = objectToPaste.Transform.GetNeighbourPosition(direction);
 
             var newObject = InstantiatePastedObject(objectToPaste, targetPosition);
-            newObject.Transform.Drag(mousePosition);
+            newObject.Transform.PlaceAt(mousePosition);
         }
     }
 

@@ -31,8 +31,8 @@ public class Binding : ITransformable
     private readonly Transform _model;
 
 
-    private readonly ISceneObject _object;
-    public ISceneObject Object => _object;
+    private readonly SceneObject _object;
+    public SceneObject Object => _object;
     private readonly BoxCollider _collider;
 
 
@@ -101,7 +101,7 @@ public class Binding : ITransformable
     private Quaternion _prevRotation;
     private Vector3? _prevTarget;
 
-    public Binding(Transform transform, Transform objectToBind, Transform model, BoxCollider collider, SceneObject sceneObject)
+    public Binding(Transform transform, Transform objectToBind, Transform model, BoxCollider collider, SceneObject sceneObject, LayerMask surfaceLayers)
     {
         _transform = transform;
         _objectToBind = objectToBind;
@@ -110,6 +110,7 @@ public class Binding : ITransformable
         _object = sceneObject;
 
         _startModelScale = collider.bounds.size;
+        _surfaceLayers = surfaceLayers;
 
         Object.Enabled += Enable;
         Object.Disabled += Disable;
@@ -283,7 +284,7 @@ public class Binding : ITransformable
             return true;
 
         var objectsHits = Physics.OverlapBox(
-            _collider.bounds.center,
+            _transform.TransformPoint(_collider.center),
             WorldScale / 2,
             _transform.rotation,
             Constants.Instance.ObjectsIntersectionLayers);
@@ -324,4 +325,6 @@ public class Binding : ITransformable
     }
 
     public void Drag(Vector2 screenPosition) { }
+
+    public void PlaceAt(Vector2 screenPosition) { }
 }

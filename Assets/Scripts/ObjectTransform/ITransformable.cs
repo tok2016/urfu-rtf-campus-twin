@@ -10,7 +10,7 @@ public interface ITransformable
     public event Action<Quaternion> Rotating;
     public event Action<float> Scaling;
 
-    public ISceneObject Object { get; }
+    public SceneObject Object { get; }
 
     public bool IsStable { get; }
 
@@ -29,6 +29,8 @@ public interface ITransformable
     public void Disable();
 
     public void Drag(Vector2 screenPosition);
+
+    public void PlaceAt(Vector2 screenPosition);
 
     /// <summary>
     /// Перемещает объект на переданную позицию.

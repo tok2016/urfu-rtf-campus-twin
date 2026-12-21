@@ -6,13 +6,13 @@ using UnityEngine;
 /// </summary>
 public static class ObjectBuffer
 {
-    public static event Action<ITransformable> ObjectPasted, ObjectPasteCanceled;
+    public static event Action<SceneObject> ObjectPasted, ObjectPasteCanceled;
     public static event Action ObjectDeleted, BufferCleared, ObjectCopied;
 
-    private static ITransformable _objectToCopy, _objectToPaste;
+    private static SceneObject _objectToCopy, _objectToPaste;
 
     /// <value>Скопированный объект.</value>
-    private static ITransformable ObjectToPaste
+    private static SceneObject ObjectToPaste
     {
         get
         {
@@ -36,7 +36,7 @@ public static class ObjectBuffer
     /// Сохраняет ссылку на объект, который можно скопировать, когда он выбран.
     /// </summary>
     /// <param name="objectToCopy">Объект, который можно скопировать.</param>
-    public static void OnObjectSelected(ITransformable objectToCopy)
+    public static void OnObjectSelected(SceneObject objectToCopy)
     {
         _objectToCopy = objectToCopy;
     }
@@ -88,12 +88,12 @@ public static class ObjectBuffer
     /// Вставляет копию переданного объекта рядом с ним в разных направлениях относительно оригинала.
     /// </summary>
     /// <param name="objectToPaste">Объект, чья копия будет создана и размещена.</param>
-    private static void PasteObject(ITransformable objectToPaste)
+    private static void PasteObject(SceneObject objectToPaste)
     {
         if (objectToPaste != null)
         {
             var direction = new Vector2(Mathf.Cos(s_NeighbourAngle), Mathf.Sin(s_NeighbourAngle));
-            var targetPosition = objectToPaste.GetNeighbourPosition(direction);
+            var targetPosition = objectToPaste.TransformOnScene.GetNeighbourPosition(direction);
 
             InstantiatePastedObject(objectToPaste, targetPosition);
 
@@ -110,31 +110,15 @@ public static class ObjectBuffer
     /// </summary>
     /// <param name="objectToPaste">Объект, чья копия будет создана и размещена.</param>
     /// <param name="mousePosition">Позиция на экране, под которой будет размещён объект.</param>
-    private static void PasteObject(ITransformable objectToPaste, Vector2 mousePosition)
+    private static void PasteObject(SceneObject objectToPaste, Vector2 mousePosition)
     {
         if(objectToPaste != null)
         {
-            if (objectToPaste.ObjectToDrag != null)
-            {
-                RaycastHit hit;
-                var hitted = Physics.Raycast(
-                    Camera.main.ScreenPointToRay(mousePosition),
-                    out hit,
-                    1000,
-                    objectToPaste.ObjectToDrag.SurfaceLayers
-                );
+            var direction = new Vector2(Mathf.Cos(s_NeighbourAngle), Mathf.Sin(s_NeighbourAngle));
+            var targetPosition = objectToPaste.TransformOnScene.GetNeighbourPosition(direction);
 
-                if (hitted)
-                {
-                    var transformable = InstantiatePastedObject(objectToPaste, hit.point);
-                    transformable.ObjectToDrag.Drag(hit.point, new Surface(hit.normal, hit.transform));
-                    transformable.ObjectToDrag.OnTransformStop();
-                }
-                else
-                    PasteObject(objectToPaste);
-            }
-            else
-                PasteObject(objectToPaste);
+            var newObject = InstantiatePastedObject(objectToPaste, targetPosition);
+            newObject.TransformOnScene.PlaceAt(mousePosition);
         }
     }
 
@@ -144,21 +128,19 @@ public static class ObjectBuffer
     /// <param name="objectToPaste">Объект, чья копия будет создана.</param>
     /// <param name="targetPosition">Позиция, где объект будет создан.</param>
     /// <returns>Копия переданного объекта.</returns>
-    private static ITransformable InstantiatePastedObject(ITransformable objectToPaste, Vector3 targetPosition)
+    private static SceneObject InstantiatePastedObject(SceneObject objectToPaste, Vector3 targetPosition)
     {
         if (objectToPaste == null) return null;
 
-        var objectToInstantiate = objectToPaste.Transform;
-        var copy = MonoBehaviour.Instantiate(objectToInstantiate, targetPosition, objectToInstantiate.rotation);
-        var transformable = copy.GetComponent<ITransformable>();
+        var copy = MonoBehaviour.Instantiate(objectToPaste, targetPosition, objectToPaste.TransformOnScene.Rotation);
 
-        var command = new InstantiateCommand(transformable);
-        command.Undone += () => OnPasteCancel(transformable);
+        var command = new InstantiateCommand(copy);
+        command.Undone += () => OnPasteCancel(copy);
         CommandBuffer.ExecuteCommand(command);
 
-        ObjectPasted?.Invoke(transformable);
+        ObjectPasted?.Invoke(copy);
 
-        return transformable;
+        return copy;
     }
 
     /// <summary>
@@ -184,7 +166,7 @@ public static class ObjectBuffer
     /// Очищает буфер, если создание объекта, который есть в буфере, отменяется. 
     /// </summary>
     /// <param name="pastedObject">Отменённый объект.</param>
-    private static void OnPasteCancel(ITransformable pastedObject)
+    private static void OnPasteCancel(SceneObject pastedObject)
     {
         if (pastedObject == _objectToCopy)
             _objectToCopy = null;

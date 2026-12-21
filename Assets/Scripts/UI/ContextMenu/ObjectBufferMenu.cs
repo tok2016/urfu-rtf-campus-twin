@@ -74,14 +74,14 @@ public class ObjectBufferMenu : MonoBehaviour, IContextSubmenu
     /// <summary>
     /// Включает кнопки копирования, дублирования и удаления при выборе объекта.
     /// </summary>
-    /// <param name="transformable">Выбранный объект.</param>
-    private void OnObjectSelected(ITransformable transformable)
+    /// <param name="selectedObject">Выбранный объект.</param>
+    private void OnObjectSelected(SceneObject selectedObject)
     {
         _copyInput.Button.interactable = true;
         _duplicateInput.Button.interactable = true;
         _deleteInput.Button.interactable = true;
 
-        ObjectBuffer.OnObjectSelected(transformable);
+        ObjectBuffer.OnObjectSelected(selectedObject);
     }
 
     /// <summary>

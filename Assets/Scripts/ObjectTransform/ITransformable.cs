@@ -1,40 +1,79 @@
+using System;
 using UnityEngine;
 
 /// <summary>
-/// Поведение для классов, чьи объекты могут быть трансформированы в реальном времени.
+/// Поведение для объектов, которыми можно физически управлять.
 /// </summary>
-public interface ITransformable : IHandleable
+public interface ITransformable : ISceneComponent
 {
-    /// <value>Объект, который можно перетаскивать.</value>
-    public IDraggable ObjectToDrag { get; }
+    public event Action<Vector3> Moving;
+    public event Action<Quaternion> Rotating;
+    public event Action<float> Scaling;
 
-    /// <value>True, если положение объекта стабильно: он не пересекается с другими и стоит на поверхности.</value>
+    /// <value>Стабильность положения объекта.</value>
     public bool IsStable { get; }
 
-    /// <summary>
-    /// Совершает действия, когда объект перестаёт трансформироваться.
-    /// </summary>
-    public void OnTransformStop();
+    /// <value>Позиция объекта.</value>
+    public Vector3 Position { get; }
+
+    /// <value>Ориентация объекта.</value>
+    public Quaternion Rotation { get; }
+
+    /// <value>Размер объекта.</value>
+    public float Scale {  get; }
 
     /// <summary>
-    /// Совершает действия при выборе объекта.
+    /// Останавливает трансформацию объекта.
     /// </summary>
-    public void OnSelect();
+    public void Stop();
 
     /// <summary>
-    /// Совершает действия при перемещении объекта.
+    /// Перетаскивает объект относительно переданной позиции мыши на экране.
     /// </summary>
-    public void OnMove();
+    /// <param name="screenPosition">Текущая позиция мыши на экране.</param>
+    public void Drag(Vector2 screenPosition);
 
     /// <summary>
-    /// Совершает действия при вращении объекта.
+    /// Размещает объект на точку под переданной позицией мыши на экране.
     /// </summary>
-    public void OnRotate();
+    /// <param name="screenPosition">Позиция на экране, под которой будет размещён объект.</param>
+    public void PlaceAt(Vector2 screenPosition);
 
     /// <summary>
-    /// Совершает действия при масштабировании объекта.
+    /// Перемещает объект на переданную позицию.
     /// </summary>
-    public void OnScale();
+    /// <param name="targetPosition">Позиция, на которую нужно переместить объект.</param>
+    public void MoveTo(Vector3 targetPosition);
+
+    /// <summary>
+    /// Поворачивает объект к переданному углу.
+    /// </summary>
+    /// <param name="eulerAngles">Угол, к которому нужно повернуть объект.</param>
+    public void RotateTo(Vector3 eulerAngles);
+
+    /// <summary>
+    /// Масштабирует объект в переданное число раз.
+    /// </summary>
+    /// <param name="mult">Во солько раз нужно увеличить объект.</param>
+    public void ScaleTo(float mult);
+
+    /// <summary>
+    /// Масштабирует объект в заданное значение.
+    /// </summary>
+    /// <param name="targetScale">Целевой размер объекта.</param>
+    public void ScaleTo(Vector3 targetScale);
+
+    /// <summary>
+    /// Меняет позицию, вращение и масштаб объекта на переданные значения.
+    /// </summary>
+    /// <param name="transformValue">Новые позиция, вращение и масштаб.</param>
+    public void SetTransformValue(TransformValue transformValue);
+
+    /// <summary>
+    /// Создаёт команду трансформации для буфера.
+    /// </summary>
+    /// <returns>Команда трансформации для буфера.</returns>
+    public Command FormTransformCommand();
 
     /// <summary>
     /// Вычисляет случайную позицию рядом с объектом на той же поверхности.

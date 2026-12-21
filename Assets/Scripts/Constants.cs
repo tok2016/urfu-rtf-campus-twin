@@ -8,11 +8,14 @@ public class Constants : ScriptableObject
 {
     public float MinObjectScale = 0.1f;
     public float MaxObjectScale = 5f;
+    public int InputNumberDigits = 4;
 
     [ColorUsage(false, true)]
     public Color ObjectWarningHighlight;
 
     public LayerMask ObjectsIntersectionLayers;
+
+    public LayerMask HandlersLayers;
 
     private static Constants _instance;
 
@@ -33,4 +36,22 @@ public class Constants : ScriptableObject
     /// <param name="layer">Слой для проверки</param>
     /// <returns>True, если слой найден в маске.</returns>
     public bool DoesHaveTheLayer(LayerMask mask, int layer) => (mask & (1 << layer)) != 0;
+
+    /// <summary>
+    /// Парсит строку во float.
+    /// </summary>
+    /// <param name="value">Строка для парсинга.</param>
+    /// <returns>Распарсинное число. Если NaN или ошибка, возвращает 0.</returns>
+    public float TryParseFloat(string value)
+    {
+        try
+        {
+            var parsed = float.Parse(value, System.Globalization.CultureInfo.CurrentCulture);
+            return float.IsNaN(parsed) ? 0 : parsed;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
 }

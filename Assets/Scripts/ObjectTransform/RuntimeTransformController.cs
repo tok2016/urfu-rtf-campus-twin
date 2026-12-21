@@ -10,7 +10,7 @@ public class RuntimeTransformController : MonoBehaviour
     [SerializeField] private RuntimeTransformHandle _transformHandle;
     [SerializeField] private RuntimeTransformHandle _additionalHandle;
 
-    private ITransformable _currentTarget;
+    private SceneObject _currentTarget;
 
     /// <value>Оси, которые можно трансформировать.</value>
     public HandleAxes Axes 
@@ -38,7 +38,7 @@ public class RuntimeTransformController : MonoBehaviour
         set 
         {
             _movementAxes = value;
-            _additionalHandle.axes = value;
+            //_additionalHandle.axes = value;
             Axes = value;
         } 
     }
@@ -63,12 +63,6 @@ public class RuntimeTransformController : MonoBehaviour
             _additionalHandle.gameObject.SetActive(
                 _transformHandle.gameObject.activeInHierarchy 
                 && value == HandleType.ROTATION);
-
-            if(_currentTarget != null)
-            {
-                DetachHandleDragEvents();
-                AttachHandleDragEvents(_currentTarget);
-            }
         }
     }
 
@@ -76,6 +70,7 @@ public class RuntimeTransformController : MonoBehaviour
     {
         MovementAxes = Axes;
         _additionalHandle.type = HandleType.ROTATION;
+        _additionalHandle.axes = HandleAxes.XYZ;
     }
 
     private void OnEnable()
@@ -83,6 +78,8 @@ public class RuntimeTransformController : MonoBehaviour
         ObjectPicker.ObjectSelected += AttachTarget;
         ObjectPicker.ObjectReleased += DetachTarget;
         ObjectBuffer.ObjectPasteCanceled += OnObjectPasteCancel;
+
+        AttachHandleDragEvents();
     }
 
     /// <summary>
@@ -104,20 +101,18 @@ public class RuntimeTransformController : MonoBehaviour
     /// Назначает RuntimeTransformHandle переданный трансформируемый объект, чтобы отобразить гизмо.
     /// </summary>
     /// <param name="target">Объект, для которого нужно отобразить гизмо для трансформации.</param>
-    public void AttachTarget(ITransformable target)
+    public void AttachTarget(SceneObject target)
     {
         if (target == null)
             DetachTarget();
         else
         {
             _currentTarget = target;
-            _transformHandle.target = _currentTarget.Transform;
-            _additionalHandle.target = _currentTarget.Transform.GetChild(0);
+            _transformHandle.target = _currentTarget.transform;
+            _additionalHandle.target = _currentTarget.AdditionalTransform;
 
             _transformHandle.gameObject.SetActive(true);
             _additionalHandle.gameObject.SetActive(_transformHandle.gameObject.activeInHierarchy && TransformType == HandleType.ROTATION);
-
-            AttachHandleDragEvents(target);
 
             StartCoroutine(WaitForLayersToChange());
         }
@@ -128,8 +123,6 @@ public class RuntimeTransformController : MonoBehaviour
     /// </summary>
     public void DetachTarget()
     {
-        DetachHandleDragEvents();
-
         _transformHandle.gameObject.SetActive(false);
         _additionalHandle.gameObject.SetActive(false);
 
@@ -168,6 +161,8 @@ public class RuntimeTransformController : MonoBehaviour
         ObjectPicker.ObjectSelected -= AttachTarget;
         ObjectPicker.ObjectReleased -= DetachTarget;
         ObjectBuffer.ObjectPasteCanceled -= OnObjectPasteCancel;
+
+        DetachHandleDragEvents();
     }
 
     /// <summary>
@@ -184,22 +179,10 @@ public class RuntimeTransformController : MonoBehaviour
     /// <summary>
     /// Назначает обработчики событий для RuntimeTransformHandle.
     /// </summary>
-    /// <param name="target">Объект, для которого отображается гизмо для трансформации.</param>
-    private void AttachHandleDragEvents(ITransformable target)
+    private void AttachHandleDragEvents()
     {
-        switch(TransformType)
-        {
-            case HandleType.POSITION:
-                _transformHandle.isDraggingHandle.AddListener(target.OnMove);
-                break;
-            case HandleType.SCALE:
-                _transformHandle.isDraggingHandle.AddListener(target.OnScale);
-                break;
-            default:
-                break;
-        }
-
-        _additionalHandle.isDraggingHandle.AddListener(target.OnRotate);
+        _transformHandle.isDraggingHandle.AddListener(OnMainGizmoDragging);
+        _additionalHandle.isDraggingHandle.AddListener(OnTargetRotate);
 
         _transformHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
         //_additionalHandle.endedDraggingHandle.AddListener(OnHandleGrabEnd);
@@ -222,12 +205,62 @@ public class RuntimeTransformController : MonoBehaviour
     /// </summary>
     private void OnHandleGrabEnd()
     {
-        _currentTarget?.OnTransformStop();
+        if(_currentTarget)
+            _currentTarget.TransformOnScene.Stop();
     }
 
-    private void OnObjectPasteCancel(ITransformable pastedObject) 
+    /// <summary>
+    /// Вызывает разные обработчики событий в зависимости от типа гизмо.
+    /// </summary>
+    private void OnMainGizmoDragging()
+    {
+        switch (TransformType)
+        {
+            case HandleType.POSITION:
+                OnTargetMove();
+                break;
+            case HandleType.SCALE:
+                OnTargetScale();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Убирает гизмо с объекта, вставка которого была отменена.
+    /// </summary>
+    /// <param name="pastedObject">Объект, вставка которого отменена.</param>
+    private void OnObjectPasteCancel(SceneObject pastedObject) 
     {
         if (pastedObject == _currentTarget)
             DetachTarget();
+    }
+
+    /// <summary>
+    /// Двигает текущий объект.
+    /// </summary>
+    private void OnTargetMove()
+    {
+        if(_currentTarget != null)
+            _currentTarget.TransformOnScene.MoveTo(_currentTarget.TransformOnScene.Position);
+    }
+
+    /// <summary>
+    /// Вращает текущий объект.
+    /// </summary>
+    private void OnTargetRotate()
+    {
+        if (_currentTarget != null)
+        {
+            _currentTarget.TransformOnScene.RotateTo(_currentTarget.TransformOnScene.Rotation.eulerAngles);
+        }
+    }
+
+    /// <summary>
+    /// Масштабирует текущий объект.
+    /// </summary>
+    private void OnTargetScale()
+    {
+        if (_currentTarget != null)
+            _currentTarget.TransformOnScene.ScaleTo(_currentTarget.transform.localScale);
     }
 }

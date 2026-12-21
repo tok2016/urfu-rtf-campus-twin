@@ -1,6 +1,9 @@
 using System;
 using UnityEngine;
 
+/// <summary>
+/// Управляет панью настройки объекта, аналогичной Inspector в Unity.
+/// </summary>
 public class Inspector : MonoBehaviour
 {
     [SerializeField] private GameObject _form;
@@ -21,6 +24,10 @@ public class Inspector : MonoBehaviour
         ObjectPicker.ObjectReleased += DisableFields;
     }
 
+    /// <summary>
+    /// Включает поля настройки при выборе объекта.
+    /// </summary>
+    /// <param name="selectedObject">Выбранный объект.</param>
     private void EnableFields(SceneObject selectedObject)
     {
         _emptyMessage.SetActive(false);
@@ -29,6 +36,9 @@ public class Inspector : MonoBehaviour
         Enabled?.Invoke(selectedObject);
     }
 
+    /// <summary>
+    /// Выключает поля настройки при снятии фокуса с объекта.
+    /// </summary>
     private void DisableFields()
     {
         _form.SetActive(false);

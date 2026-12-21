@@ -93,7 +93,7 @@ public static class ObjectBuffer
         if (objectToPaste != null)
         {
             var direction = new Vector2(Mathf.Cos(s_NeighbourAngle), Mathf.Sin(s_NeighbourAngle));
-            var targetPosition = objectToPaste.Transform.GetNeighbourPosition(direction);
+            var targetPosition = objectToPaste.TransformOnScene.GetNeighbourPosition(direction);
 
             InstantiatePastedObject(objectToPaste, targetPosition);
 
@@ -115,10 +115,10 @@ public static class ObjectBuffer
         if(objectToPaste != null)
         {
             var direction = new Vector2(Mathf.Cos(s_NeighbourAngle), Mathf.Sin(s_NeighbourAngle));
-            var targetPosition = objectToPaste.Transform.GetNeighbourPosition(direction);
+            var targetPosition = objectToPaste.TransformOnScene.GetNeighbourPosition(direction);
 
             var newObject = InstantiatePastedObject(objectToPaste, targetPosition);
-            newObject.Transform.PlaceAt(mousePosition);
+            newObject.TransformOnScene.PlaceAt(mousePosition);
         }
     }
 
@@ -132,7 +132,7 @@ public static class ObjectBuffer
     {
         if (objectToPaste == null) return null;
 
-        var copy = MonoBehaviour.Instantiate(objectToPaste, targetPosition, objectToPaste.Transform.Rotation);
+        var copy = MonoBehaviour.Instantiate(objectToPaste, targetPosition, objectToPaste.TransformOnScene.Rotation);
 
         var command = new InstantiateCommand(copy);
         command.Undone += () => OnPasteCancel(copy);

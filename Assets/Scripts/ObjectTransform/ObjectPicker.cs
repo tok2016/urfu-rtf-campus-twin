@@ -74,7 +74,7 @@ public class ObjectPicker : MonoBehaviour
     {
         if (_selectAction.action.IsPressed() && SelectedObject != null)
         {
-            SelectedObject.Transform.Drag(_dragAction.action.ReadValue<Vector2>());
+            SelectedObject.TransformOnScene.Drag(_dragAction.action.ReadValue<Vector2>());
         }
     }
 
@@ -122,9 +122,9 @@ public class ObjectPicker : MonoBehaviour
         {
             var currentMousePosition = _dragAction.action.ReadValue<Vector2>();
 
-            SelectedObject.Select();
+            SelectedObject.OnSelect();
             if((_startMousePosition - currentMousePosition).magnitude > _minShiftToStop)
-                SelectedObject.Transform.OnHandleStop();
+                SelectedObject.TransformOnScene.Stop();
 
             ObjectSelected?.Invoke(SelectedObject);
         }

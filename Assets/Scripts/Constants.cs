@@ -8,6 +8,7 @@ public class Constants : ScriptableObject
 {
     public float MinObjectScale = 0.1f;
     public float MaxObjectScale = 5f;
+    public int InputNumberDigits = 4;
 
     [ColorUsage(false, true)]
     public Color ObjectWarningHighlight;

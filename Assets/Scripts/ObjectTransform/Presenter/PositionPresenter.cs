@@ -1,6 +1,9 @@
 using TMPro;
 using UnityEngine;
 
+/// <summary>
+/// Посредник между меню настройки положения объекта и компонентом трансформации объекта.
+/// </summary>
 public class PositionPresenter : TransformPresenter
 {
     [SerializeField] private TMP_InputField _xInput, _yInput, _zInput;
@@ -8,15 +11,15 @@ public class PositionPresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        _xInput.SetTextWithoutNotify(selectedObject.Transform.Position.x.ToString());
-        _yInput.SetTextWithoutNotify(selectedObject.Transform.Position.y.ToString());
-        _zInput.SetTextWithoutNotify(selectedObject.Transform.Position.z.ToString());
+        _xInput.SetTextWithoutNotify(System.Math.Round(selectedObject.TransformOnScene.Position.x, Constants.Instance.InputNumberDigits).ToString());
+        _yInput.SetTextWithoutNotify(System.Math.Round(selectedObject.TransformOnScene.Position.y, Constants.Instance.InputNumberDigits).ToString());
+        _zInput.SetTextWithoutNotify(System.Math.Round(selectedObject.TransformOnScene.Position.z, Constants.Instance.InputNumberDigits).ToString());
 
         AttachInputHandlers(_xInput);
         AttachInputHandlers(_yInput);
         AttachInputHandlers(_zInput);
 
-        selectedObject.Transform.Moving += OnPositionChanged;
+        selectedObject.TransformOnScene.Moving += OnPositionChanged;
 
         base.Enable(selectedObject);
     }
@@ -28,11 +31,15 @@ public class PositionPresenter : TransformPresenter
         DetachInputHandlers(_zInput);
 
         if(_object)
-            _object.Transform.Moving -= OnPositionChanged;
+            _object.TransformOnScene.Moving -= OnPositionChanged;
 
         base.Disable();
     }
 
+    /// <summary>
+    /// Перемещает объект при вводе значения одной из координат.
+    /// </summary>
+    /// <param name="value"></param>
     private void OnPositionInput(string value)
     {
         if (_object)
@@ -43,37 +50,52 @@ public class PositionPresenter : TransformPresenter
                 Constants.Instance.TryParseFloat(_zInput.text)
             );
 
-            _object.Transform.MoveTo(newPosition);
+            _object.TransformOnScene.MoveTo(newPosition);
         }
 
         _isFocused = true;
     }
 
+    /// <summary>
+    /// Останавливает трансформацию объекта при остановке ввода.
+    /// </summary>
+    /// <param name="value"></param>
     private void OnPositionInputEnd(string value)
     {
         if(_object)
-            _object.Transform.OnHandleStop();
+            _object.TransformOnScene.Stop();
 
-        Debug.Log("end");
         _isFocused = false;
     }
 
+    /// <summary>
+    /// Обновляет значения полей ввода при изменении положения объекта.
+    /// </summary>
+    /// <param name="position">Новая позиция объекта.</param>
     private void OnPositionChanged(Vector3 position)
     {
         if (!_isFocused)
         {
-            _xInput.SetTextWithoutNotify(position.x.ToString());
-            _yInput.SetTextWithoutNotify(position.y.ToString());
-            _zInput.SetTextWithoutNotify(position.z.ToString());
+            _xInput.SetTextWithoutNotify(System.Math.Round(position.x, Constants.Instance.InputNumberDigits).ToString());
+            _yInput.SetTextWithoutNotify(System.Math.Round(position.y, Constants.Instance.InputNumberDigits).ToString());
+            _zInput.SetTextWithoutNotify(System.Math.Round(position.z, Constants.Instance.InputNumberDigits).ToString());
         }
     }
 
+    /// <summary>
+    /// Назначает обработчики событий для переданного поля ввода.
+    /// </summary>
+    /// <param name="input">Поле ввода, которому нужно назначить обработчики событий.</param>
     private void AttachInputHandlers(TMP_InputField input)
     {
         input.onValueChanged.AddListener(OnPositionInput);
         input.onEndEdit.AddListener(OnPositionInputEnd);
     }
 
+    /// <summary>
+    /// Убирает обработчики событий с переданного поля ввода.
+    /// </summary>
+    /// <param name="input">Поле ввода, с которого нужно убрать обработчики событий.</param>
     private void DetachInputHandlers(TMP_InputField input)
     {
         input.onValueChanged.RemoveListener(OnPositionInput);

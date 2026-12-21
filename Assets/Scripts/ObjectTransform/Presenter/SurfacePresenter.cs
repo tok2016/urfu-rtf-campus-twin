@@ -2,6 +2,10 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
+/// <summary>
+/// Посредник между меню настройки поверхностей, на которых объект может быть размещён, и привязкой этого объекта.
+/// Не включается, если у объекта нет привязки.
+/// </summary>
 public class SurfacePresenter : TransformPresenter
 {
     [SerializeField] private TMP_Dropdown _surfaceDropdown;
@@ -31,7 +35,7 @@ public class SurfacePresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        if (selectedObject.Transform is BindableTransform bindTransform)
+        if (selectedObject.TransformOnScene is BindableTransform bindTransform)
             _binding = bindTransform.Binding;
         else
         {
@@ -59,11 +63,21 @@ public class SurfacePresenter : TransformPresenter
         base.Disable();
     }
 
+    /// <summary>
+    /// Обновляет значения дропдауна поверхностей при изменении слоёв поверхностей у привязки. 
+    /// </summary>
+    /// <param name="surfaceLayers">Новая маска слоёв поверхностей.</param>
     private void OnLayersChanged(LayerMask surfaceLayers)
     {
         _surfaceDropdown.SetValueWithoutNotify(LayersMaskToIndexMask(surfaceLayers));
     }
 
+    /// <summary>
+    /// Переназначает привязке слои поверхности при выборе нового слоя.
+    /// При множественном выборе дропдаун возвращает маску индексов выбранных вариантов ответов.
+    /// Метод переводит маску индексов в маску слоёв поверхностей перед её назначением привязке.
+    /// </summary>
+    /// <param name="valueMask">Новое значение маски индексов поверхностей.</param>
     private void OnLayerSelect(int valueMask)
     {
         if (_binding == null) return;
@@ -99,6 +113,11 @@ public class SurfacePresenter : TransformPresenter
         _prevMask = valueMask;
     }
 
+    /// <summary>
+    /// Переводит маску слоёв в маску индексов вариантов ответов дропдауна.
+    /// </summary>
+    /// <param name="surfaceMask">Маска слоёв поверхностей.</param>
+    /// <returns>Маска индексов вариантов ответа.</returns>
     private int LayersMaskToIndexMask(LayerMask surfaceMask)
     {
         var indexMask = 0;

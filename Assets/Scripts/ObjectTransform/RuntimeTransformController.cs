@@ -109,7 +109,7 @@ public class RuntimeTransformController : MonoBehaviour
         {
             _currentTarget = target;
             _transformHandle.target = _currentTarget.transform;
-            _additionalHandle.target = _currentTarget.transform.GetChild(0);
+            _additionalHandle.target = _currentTarget.AdditionalTransform;
 
             _transformHandle.gameObject.SetActive(true);
             _additionalHandle.gameObject.SetActive(_transformHandle.gameObject.activeInHierarchy && TransformType == HandleType.ROTATION);
@@ -205,9 +205,13 @@ public class RuntimeTransformController : MonoBehaviour
     /// </summary>
     private void OnHandleGrabEnd()
     {
-        _currentTarget?.Transform.OnHandleStop();
+        if(_currentTarget)
+            _currentTarget.TransformOnScene.Stop();
     }
 
+    /// <summary>
+    /// Вызывает разные обработчики событий в зависимости от типа гизмо.
+    /// </summary>
     private void OnMainGizmoDragging()
     {
         switch (TransformType)
@@ -221,29 +225,42 @@ public class RuntimeTransformController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Убирает гизмо с объекта, вставка которого была отменена.
+    /// </summary>
+    /// <param name="pastedObject">Объект, вставка которого отменена.</param>
     private void OnObjectPasteCancel(SceneObject pastedObject) 
     {
         if (pastedObject == _currentTarget)
             DetachTarget();
     }
 
+    /// <summary>
+    /// Двигает текущий объект.
+    /// </summary>
     private void OnTargetMove()
     {
         if(_currentTarget != null)
-            _currentTarget.Transform.MoveTo(_currentTarget.Transform.Position);
+            _currentTarget.TransformOnScene.MoveTo(_currentTarget.TransformOnScene.Position);
     }
 
+    /// <summary>
+    /// Вращает текущий объект.
+    /// </summary>
     private void OnTargetRotate()
     {
         if (_currentTarget != null)
         {
-            _currentTarget.Transform.RotateTo(_currentTarget.Transform.Rotation.eulerAngles);
+            _currentTarget.TransformOnScene.RotateTo(_currentTarget.TransformOnScene.Rotation.eulerAngles);
         }
     }
 
+    /// <summary>
+    /// Масштабирует текущий объект.
+    /// </summary>
     private void OnTargetScale()
     {
         if (_currentTarget != null)
-            _currentTarget.Transform.ScaleTo(_currentTarget.transform.localScale);
+            _currentTarget.TransformOnScene.ScaleTo(_currentTarget.transform.localScale);
     }
 }

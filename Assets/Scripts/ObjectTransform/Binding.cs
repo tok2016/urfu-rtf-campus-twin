@@ -17,6 +17,10 @@ public struct Surface
     public Transform transform;
 }
 
+/// <summary>
+/// Компонент для привязки объекта к поверхности.
+/// Объект размещается на поверхности так, чтобы его нижняя грань была параллельной плоскости поверхности и касалась её.
+/// </summary>
 public class Binding : ITransformable
 {
     public event Action<Vector3> Moving;
@@ -36,10 +40,18 @@ public class Binding : ITransformable
     private readonly BoxCollider _collider;
 
 
+    /// <value>
+    /// Стабильность привязки.
+    /// Если объект с чем-то пересекается или под ним относительно локального пространства нет поверхности, привязка нестабильна. 
+    /// </value>
     public bool IsStable => IsBindingStable();
 
 
     private LayerMask _surfaceLayers;
+
+    /// <value>
+    /// Слои поверхностей, на который объект может быть размещён.
+    /// </value>
     public LayerMask SurfaceLayers
     {
         get => _surfaceLayers;
@@ -53,6 +65,7 @@ public class Binding : ITransformable
     private Surface _surface;
 
 
+    /// <value>Локальное положение привязки.</value>
     public Vector3 Position
     {
         get => _transform.localPosition;
@@ -63,6 +76,7 @@ public class Binding : ITransformable
         }
     }
 
+    /// <value>Локальное вращение привязки.</value>
     public Quaternion Rotation
     {
         get => _transform.localRotation;
@@ -73,6 +87,7 @@ public class Binding : ITransformable
         }
     }
 
+    /// <value>Локальный размер привязки.</value>
     public float Scale
     {
         get => _transform.localScale.x;
@@ -83,6 +98,7 @@ public class Binding : ITransformable
         }
     }
 
+    /// <value>Глобальный размер модели.</value>
     public Vector3 WorldScale
     {
         get
@@ -112,19 +128,19 @@ public class Binding : ITransformable
         _startModelScale = collider.bounds.size;
         _surfaceLayers = surfaceLayers;
 
-        Object.Enabled += Enable;
-        Object.Disabled += Disable;
+        Object.Enabled += OnEnable;
+        Object.Disabled += OnDisable;
         Object.Selected += OnSelect;
     }
 
-    public void Enable()
+    public void OnEnable()
     {
         _prevModelPosition = _model != null ? _model.localPosition : Vector3.zero;
         _prevRotation = _transform.localRotation;
         _prevScale = _transform.localScale;
     }
 
-    public void Disable() { }
+    public void OnDisable() { }
 
     public void MoveTo(Vector3 targetPosition)
     {
@@ -197,7 +213,7 @@ public class Binding : ITransformable
         Object.CheckStability();
     }
 
-    public void OnHandleStop()
+    public void Stop()
     {
         _prevTarget = null;
 
@@ -259,6 +275,10 @@ public class Binding : ITransformable
         _prevModelPosition = _model?.localPosition ?? Vector3.zero;
     }
 
+    /// <summary>
+    /// Ищет под объектом относительно локального пространства подходящую поверхность.
+    /// </summary>
+    /// <returns>Поверхность под объектом.</returns>
     private Surface GetNearestSurface()
     {
         if (!_objectToBind || !_collider)
@@ -278,6 +298,10 @@ public class Binding : ITransformable
         return new Surface(wallBoxHit.normal, wallBoxHit.transform);
     }
 
+    /// <summary>
+    /// Проверяет пересечение объекта-привязки с другими объектами.
+    /// </summary>
+    /// <returns>True, если пересечение произошло хотя бы с одним объектом, кроме текущей поверхности и самого объекта.</returns>
     private bool CheckIntersection()
     {
         if (_surface.transform == null || !_collider)
@@ -293,6 +317,11 @@ public class Binding : ITransformable
             hit.transform != _surface.transform && hit.transform != _transform);
     }
 
+
+    /// <summary>
+    /// Проверяет стабильность объекта-привязки.
+    /// </summary>
+    /// <returns>True, если объект ни с чем не пересекается и стоит на поверхности.</returns>
     public bool IsBindingStable()
     {
         _surface = GetNearestSurface();
@@ -300,7 +329,7 @@ public class Binding : ITransformable
     }
 
     /// <summary>
-    /// Меняет локальное положение объекта внутри так, чтобы его нижняя граница находилась на поверхности.
+    /// Меняет локальное положение модели внутри так, чтобы её нижняя граница находилась на поверхности.
     /// </summary>
     public void AdjustPosition()
     {
@@ -324,7 +353,13 @@ public class Binding : ITransformable
         return _transform.TransformPoint(localPosition);
     }
 
-    public void Drag(Vector2 screenPosition) { }
+    public void Drag(Vector2 screenPosition)
+    {
+        throw new NotImplementedException();
+    }
 
-    public void PlaceAt(Vector2 screenPosition) { }
+    public void PlaceAt(Vector2 screenPosition)
+    {
+        throw new NotImplementedException();
+    }
 }

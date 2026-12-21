@@ -4,14 +4,13 @@ using UnityEngine;
 /// <summary>
 /// Поведение для объектов, которыми можно физически управлять.
 /// </summary>
-public interface ITransformable
+public interface ITransformable : ISceneComponent
 {
     public event Action<Vector3> Moving;
     public event Action<Quaternion> Rotating;
     public event Action<float> Scaling;
 
-    public SceneObject Object { get; }
-
+    /// <value>Стабильность положения объекта.</value>
     public bool IsStable { get; }
 
     /// <value>Позиция объекта.</value>
@@ -23,13 +22,21 @@ public interface ITransformable
     /// <value>Размер объекта.</value>
     public float Scale {  get; }
 
-    public void OnHandleStop();
+    /// <summary>
+    /// Останавливает трансформацию объекта.
+    /// </summary>
+    public void Stop();
 
-    public void Enable();
-    public void Disable();
-
+    /// <summary>
+    /// Перетаскивает объект относительно переданной позиции мыши на экране.
+    /// </summary>
+    /// <param name="screenPosition">Текущая позиция мыши на экране.</param>
     public void Drag(Vector2 screenPosition);
 
+    /// <summary>
+    /// Размещает объект на точку под переданной позицией мыши на экране.
+    /// </summary>
+    /// <param name="screenPosition">Позиция на экране, под которой будет размещён объект.</param>
     public void PlaceAt(Vector2 screenPosition);
 
     /// <summary>

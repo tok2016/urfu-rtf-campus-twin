@@ -2,6 +2,10 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
+/// <summary>
+/// Посредник между меню настройки внутреннего вращения и объектом-привязкой.
+/// Не включается, если у объекта нет привязки.
+/// </summary>
 public class InnerRotationPresenter : TransformPresenter
 {
     [SerializeField] private TMP_Dropdown _xInput, _yInput, _zInput;
@@ -31,7 +35,7 @@ public class InnerRotationPresenter : TransformPresenter
 
     protected override void Enable(SceneObject selectedObject)
     {
-        if (selectedObject.Transform is BindableTransform bindTransform)
+        if (selectedObject.TransformOnScene is BindableTransform bindTransform)
             _binding = bindTransform.Binding;
         else
         {
@@ -66,6 +70,10 @@ public class InnerRotationPresenter : TransformPresenter
         base.Disable();
     }
 
+    /// <summary>
+    /// Обновляет значения дропдаунов при изменении вращения привязки.
+    /// </summary>
+    /// <param name="rotation">Значение вращения привзяки.</param>
     private void OnRotationChanged(Quaternion rotation)
     {
         _xInput.SetValueWithoutNotify(SelectValueByAngle(rotation.eulerAngles.x));
@@ -73,6 +81,11 @@ public class InnerRotationPresenter : TransformPresenter
         _zInput.SetValueWithoutNotify(SelectValueByAngle(rotation.eulerAngles.z));
     }
 
+    /// <summary>
+    /// Находит индекс угла среди вариантов. 
+    /// </summary>
+    /// <param name="angle">Угол, индекс которого нужно найти.</param>
+    /// <returns>Индекс угла среди вариантов ответа дропдауна.</returns>
     private int SelectValueByAngle(float angle)
     {
         var clamped = (Mathf.Repeat(angle + 180, 360) - 180).ToString();
@@ -90,6 +103,10 @@ public class InnerRotationPresenter : TransformPresenter
         return index;
     }
 
+    /// <summary>
+    /// Вращает выбранный объект при выборе угла вращения.
+    /// </summary>
+    /// <param name="valueIndex"></param>
     private void OnRotationSelect(int valueIndex)
     {
         var newRotation = new Vector3(
@@ -99,16 +116,24 @@ public class InnerRotationPresenter : TransformPresenter
         );
 
         _binding?.RotateTo(newRotation);
-        _binding?.OnHandleStop();
+        _binding?.Stop();
     }
 
+    /// <summary>
+    /// Назначает обработчики событий переданному дропдауну.
+    /// </summary>
+    /// <param name="dropdown">Дропдаун, которому надо назначить обработчики событий.</param>
     private void AttachInputHandlers(TMP_Dropdown dropdown)
     {
         dropdown.onValueChanged.AddListener(OnRotationSelect);
     }
 
-    private void DetachInputHandlers(TMP_Dropdown input)
+    /// <summary>
+    /// Убирает обработчики событий с переданного дропдауна.
+    /// </summary>
+    /// <param name="dropdown">Дропдаун, с которого нужно убрать обработчики событий.</param>
+    private void DetachInputHandlers(TMP_Dropdown dropdown)
     {
-        input.onValueChanged.RemoveListener(OnRotationSelect);
+        dropdown.onValueChanged.RemoveListener(OnRotationSelect);
     }
 }

@@ -1,7 +1,9 @@
 using System;
-using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// Компонент трансформации объекта с привязкой к поверхности.
+/// </summary>
 public class BindableTransform : ITransformable
 {
     public event Action<Vector3> Moving;
@@ -10,6 +12,10 @@ public class BindableTransform : ITransformable
 
 
     private readonly Transform _transform;
+
+    /// <value>
+    /// Стабильность положения объекта. Опеределяет объектом-привязкой.
+    /// </value>
     public bool IsStable => _binding.IsStable;
 
 
@@ -67,11 +73,11 @@ public class BindableTransform : ITransformable
 
         _startScale = transform.localScale;
 
-        Object.Enabled += Enable;
-        Object.Disabled += Disable;
+        Object.Enabled += OnEnable;
+        Object.Disabled += OnDisable;
     }
 
-    public void Enable()
+    public void OnEnable()
     {
         _prevScale = _transform.localScale;
         _prevPosition = _transform.position;
@@ -82,7 +88,7 @@ public class BindableTransform : ITransformable
         Object.CheckStability();
     }
 
-    public void Disable() 
+    public void OnDisable() 
     {
         _binding.Binded -= OnBind;
     }
@@ -96,7 +102,7 @@ public class BindableTransform : ITransformable
     /// <summary>
     /// Совершает действия, когда объект перестаёт трансформироваться.
     /// </summary>
-    public void OnHandleStop()
+    public void Stop()
     {
         if (!Object.IsStable)
         {
@@ -111,7 +117,7 @@ public class BindableTransform : ITransformable
             CommandBuffer.ExecuteCommand(command);
         }
 
-        _binding.OnHandleStop();
+        _binding.Stop();
     }
 
     public void Drag(Vector2 screenPosition)
@@ -143,24 +149,16 @@ public class BindableTransform : ITransformable
         {
             _transform.position = hit.point;
             _binding.Bind(hit.point, new Surface(hit.normal, hit.transform));
-            _binding.OnHandleStop();
+            _binding.Stop();
         }
     }
 
-    /// <summary>
-    /// Перемещает объект на переданную позицию.
-    /// </summary>
-    /// <param name="targetPosition">Позиция, на которую нужно переместить объект.</param>
     public void MoveTo(Vector3 targetPosition)
     {
         Position = targetPosition;
         Object.CheckStability();
     }
 
-    /// <summary>
-    /// Поворачивает объект к переданному углу.
-    /// </summary>
-    /// <param name="eulerAngles">Угол, к которому нужно повернуть объект.</param>
     public void RotateTo(Vector3 eulerAngles)
     {
         Rotation = Quaternion.Euler(eulerAngles);
@@ -174,20 +172,12 @@ public class BindableTransform : ITransformable
         Object.CheckStability();
     }
 
-    /// <summary>
-    /// Масштабирует объект в переданное число раз.
-    /// </summary>
-    /// <param name="mult">Во солько раз нужно увеличить объект.</param>
     public void ScaleTo(float mult)
     {
         Scale = mult;
         Object.CheckStability();
     }
 
-    /// <summary>
-    /// Масштабирует объект в заданное значение.
-    /// </summary>
-    /// <param name="targetScale">Целевой размер объекта.</param>
     public void ScaleTo(Vector3 targetScale)
     {
         //RealtimeTransformHandle при изменении масштаба вдоль одной оси сохраняет первоначальне значения масштаба других осей.

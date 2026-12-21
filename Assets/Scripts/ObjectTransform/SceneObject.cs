@@ -18,6 +18,7 @@ public class SceneObject : MonoBehaviour
         set
         {
             gameObject.name = value;
+            ObjectsHierarchy.UpdatePanel(this);
             NameChanged?.Invoke(value);
         } 
     }
@@ -43,7 +44,6 @@ public class SceneObject : MonoBehaviour
     [SerializeField] private BoxCollider _collider;
     private Material[] _materials;
 
-
     private void Awake()
     {
         var renderers = GetComponentsInChildren<MeshRenderer>();
@@ -53,6 +53,7 @@ public class SceneObject : MonoBehaviour
         AdditionalTransform = transform.GetChild(0);
         var binding = new Binding(AdditionalTransform, transform, AdditionalTransform.GetChild(0), _collider, this, _surfaceLayers);
         TransformOnScene = new BindableTransform(transform, this, binding);
+        ObjectsHierarchy.AddObject(this);
     }
 
     /// <summary>
@@ -66,6 +67,8 @@ public class SceneObject : MonoBehaviour
         _collider = collider;
         TransformOnScene = transformable;
         AdditionalTransform = additionalTransform;
+
+        ObjectsHierarchy.AddObject(this);
     }
 
     private void OnEnable()
@@ -91,6 +94,7 @@ public class SceneObject : MonoBehaviour
     {
         IsActive = false;
         gameObject.SetActive(false);
+        ObjectsHierarchy.RemoveObject(this);
     }
 
     /// <summary>
@@ -100,6 +104,7 @@ public class SceneObject : MonoBehaviour
     {
         try
         {
+            ObjectsHierarchy.RemoveObject(this);
             Destroy(gameObject);
         }
         catch
@@ -115,6 +120,7 @@ public class SceneObject : MonoBehaviour
     {
         IsActive = true;
         gameObject.SetActive(true);
+        ObjectsHierarchy.AddObject(this);
     }
 
     /// <summary>
@@ -125,6 +131,7 @@ public class SceneObject : MonoBehaviour
     public void CheckStability()
     {
         IsStable = TransformOnScene.IsStable;
+        ObjectsHierarchy.UpdatePanel(this);
         foreach(var material in _materials)
             material.SetColor("_EmissionColor", IsStable ? Color.black : Constants.Instance.ObjectWarningHighlight);
     }

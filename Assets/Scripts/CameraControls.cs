@@ -17,7 +17,8 @@ public class CameraControls : MonoBehaviour
     private float xRotation = 0f;
     private float yRotation = 0f;
     private bool isFlying = false;
-    
+    [SerializeField]private GameObject LoginMenu;
+    [SerializeField]private GameObject AdminMenu;
 
     void Awake()
     {
@@ -53,20 +54,23 @@ public class CameraControls : MonoBehaviour
 
     void Look(Vector2 lookInput)
     {  
-        float mouseX = lookInput.x * mouseSensitivity * Time.deltaTime;
-        float mouseY = lookInput.y * mouseSensitivity * Time.deltaTime;
+        if(!LoginMenu.activeSelf && !AdminMenu.activeSelf)
+        {
+            float mouseX = lookInput.x * mouseSensitivity * Time.deltaTime;
+            float mouseY = lookInput.y * mouseSensitivity * Time.deltaTime;
 
-        xRotation -= mouseY;
-        xRotation = Mathf.Clamp(xRotation, -90f, 90f);
-        
-        yRotation += mouseX;
-        // yRotation = Mathf.Clamp(yRotation, -90f, 90f);
+            xRotation -= mouseY;
+            xRotation = Mathf.Clamp(xRotation, -90f, 90f);
+            
+            yRotation += mouseX;
+            // yRotation = Mathf.Clamp(yRotation, -90f, 90f);
 
-        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
-        if(!isFlying)
-            playerBody.Rotate(Vector3.up * mouseX);
-        else
-            transform.localRotation = Quaternion.Euler(xRotation, yRotation, 0f);
+            transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+            if(!isFlying)
+                playerBody.Rotate(Vector3.up * mouseX);
+            else
+                transform.localRotation = Quaternion.Euler(xRotation, yRotation, 0f);
+        }
     }
 
     void StopLook()

@@ -56,10 +56,7 @@ public static class ObjectsHierarchy
         ObjectSelected?.Invoke(selectedObject);
     }
 
-    public static void SelectObjectWithoutNotify(SceneObject selectedObject)
-    {
-
-    }
+    public static List<SceneObject> GetAllActiveObjects() => new List<SceneObject>(s_ObjectsList.Keys);
 
     public static void DeselectObject()
     {

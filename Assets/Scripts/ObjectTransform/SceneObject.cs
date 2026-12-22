@@ -1,3 +1,4 @@
+using RuntimeModelImport;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -23,9 +24,14 @@ public class SceneObject : MonoBehaviour
         } 
     }
 
-    /// <value>Ассет, от которого образован объект.</value>
-    public GameObject Asset => throw new System.NotImplementedException();
+    private SavedAsset _asset;
 
+    /// <value>Ассет, от которого образован объект.</value>
+    public SavedAsset Asset => _asset;
+
+
+    private string _modelPath;
+    public string ModelPath => _modelPath;
 
     /// <value>Показан ли объект на сцене или нет.</value>
     public bool IsActive { get; private set; }
@@ -37,11 +43,15 @@ public class SceneObject : MonoBehaviour
     /// <value>Компонент трансформации объекта на сцене.</value>
     public ITransformable TransformOnScene { get; private set; }
 
-    public Transform AdditionalTransform { get; private set; }
+
+    private Transform _additionalTransform;
+    public Transform AdditionalTransform => _additionalTransform;
 
 
     [SerializeField] private LayerMask _surfaceLayers;
     [SerializeField] private BoxCollider _collider;
+    public BoxCollider Collider => _collider;
+
     private Material[] _materials;
 
     private void Awake()
@@ -50,7 +60,7 @@ public class SceneObject : MonoBehaviour
         _materials = renderers.Select(x => x.material).ToArray();
 
         //Временная мера. Все назначения должны идти через Initialize.
-        AdditionalTransform = transform.GetChild(0);
+        _additionalTransform = transform.GetChild(0);
         var binding = new Binding(AdditionalTransform, transform, AdditionalTransform.GetChild(0), _collider, this, _surfaceLayers);
         TransformOnScene = new BindableTransform(transform, this, binding);
         ObjectsHierarchy.AddObject(this);
@@ -62,11 +72,13 @@ public class SceneObject : MonoBehaviour
     /// <param name="collider">Коллайдер объекта. Должен быть того же размера, что и модель объекта.</param>
     /// <param name="transformable">Компонент трансформации на сцене.</param>
     /// <param name="additionalTransform">Дополнительный объект, который может быть использован для трансформации модели.</param>
-    public void Initialize(BoxCollider collider, ITransformable transformable, Transform additionalTransform)
+    /// <param name="asset">Ассет объекта.</param>
+    public void Initialize(BoxCollider collider, ITransformable transformable, Transform additionalTransform, string modelPath)
     {
         _collider = collider;
         TransformOnScene = transformable;
-        AdditionalTransform = additionalTransform;
+        _additionalTransform = additionalTransform;
+        _modelPath = modelPath;
 
         ObjectsHierarchy.AddObject(this);
     }
@@ -132,8 +144,14 @@ public class SceneObject : MonoBehaviour
     {
         IsStable = TransformOnScene.IsStable;
         ObjectsHierarchy.UpdatePanel(this);
-        foreach(var material in _materials)
-            material.SetColor("_EmissionColor", IsStable ? Color.black : Constants.Instance.ObjectWarningHighlight);
+        ChangeChildrenLayer(transform, IsStable ? Constants.Instance.StableLayer : Constants.Instance.UnstableLayer);
+    }
+
+    private void ChangeChildrenLayer(Transform parent, int layer)
+    {
+        parent.gameObject.layer = layer;
+        foreach (Transform child in parent)
+            ChangeChildrenLayer(child, layer);
     }
 
     /// <summary>

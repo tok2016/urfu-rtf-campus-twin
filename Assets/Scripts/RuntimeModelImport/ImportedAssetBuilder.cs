@@ -17,7 +17,7 @@ namespace RuntimeModelImport
         /// Оборачивает загруженную модель в SceneObject/Binding, центрирует её
         /// в Content. Активирует объект только после применения настроек.
         /// </summary>
-        public static GameObject Wrap(GameObject loadedModel, string assetName, LayerMask surfaceLayers, out string error)
+        public static SceneObject Wrap(GameObject loadedModel, string assetName, LayerMask surfaceLayers, out string error, string path)
         {
             error = null;
 
@@ -78,8 +78,10 @@ namespace RuntimeModelImport
 
             SetPrivateField(sceneObject, "_surfaceLayers", surfaceLayers);
             SetPrivateField(sceneObject, "_collider", boxCollider);
+            SetPrivateField(sceneObject, "_modelPath", path);
+            SetPrivateField(sceneObject, "_additionalTransform", bindingObject.transform);
 
-            return root;
+            return sceneObject;
         }
 
         /// <summary>

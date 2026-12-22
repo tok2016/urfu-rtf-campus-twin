@@ -14,7 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Constants
   MinObjectScale: 0.1
   MaxObjectScale: 5
+  InputNumberDigits: 4
   ObjectWarningHighlight: {r: 4, g: 0, b: 0, a: 0}
   ObjectsIntersectionLayers:
     serializedVersion: 2
     m_Bits: 246273
+  HandlersLayers:
+    serializedVersion: 2
+    m_Bits: 2048
+  StableLayer: 9
+  UnstableLayer: 10

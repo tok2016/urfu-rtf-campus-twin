@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using Unity.VisualScripting;
 using UnityEngine;
 
 /// <summary>
@@ -112,7 +114,7 @@ public class Binding : ITransformable
     }
 
 
-    private readonly Vector3 _startModelScale;
+    private Vector3 _startModelScale;
     private Vector3 _prevModelPosition, _prevScale;
     private Quaternion _prevRotation;
     private Vector3? _prevTarget;
@@ -124,13 +126,26 @@ public class Binding : ITransformable
         _model = model;
         _collider = collider;
         _object = sceneObject;
-
-        _startModelScale = collider.bounds.size;
         _surfaceLayers = surfaceLayers;
 
         Object.Enabled += OnEnable;
         Object.Disabled += OnDisable;
         Object.Selected += OnSelect;
+    }
+
+    public System.Collections.IEnumerator AdjustCollider(Transform model)
+    {
+        var tempCollider = model.AddComponent<BoxCollider>();
+        yield return new WaitForSeconds(0.5f);
+        _collider.size = tempCollider.bounds.size;
+        _collider.center = _model.localPosition;
+
+        _startModelScale = tempCollider.bounds.size;
+
+        tempCollider.enabled = false;
+        GameObject.Destroy(tempCollider);
+
+        Object.CheckStability();
     }
 
     public void OnEnable()

@@ -44,17 +44,17 @@ public class SceneObject : MonoBehaviour
     [SerializeField] private BoxCollider _collider;
     private Material[] _materials;
 
-    private void Awake()
-    {
-        var renderers = GetComponentsInChildren<MeshRenderer>();
-        _materials = renderers.Select(x => x.material).ToArray();
+    //private void Awake()
+    //{
+    //    var renderers = GetComponentsInChildren<MeshRenderer>();
+    //    _materials = renderers.Select(x => x.material).ToArray();
 
-        //Временная мера. Все назначения должны идти через Initialize.
-        AdditionalTransform = transform.GetChild(0);
-        var binding = new Binding(AdditionalTransform, transform, AdditionalTransform.GetChild(0), _collider, this, _surfaceLayers);
-        TransformOnScene = new BindableTransform(transform, this, binding);
-        ObjectsHierarchy.AddObject(this);
-    }
+    //    //Временная мера. Все назначения должны идти через Initialize.
+    //    AdditionalTransform = transform.GetChild(0);
+    //    var binding = new Binding(AdditionalTransform, transform, AdditionalTransform.GetChild(0), _collider, this, _surfaceLayers);
+    //    TransformOnScene = new BindableTransform(transform, this, binding);
+    //    ObjectsHierarchy.AddObject(this);
+    //}
 
     /// <summary>
     /// Инициализирует важные компоненты.
@@ -64,6 +64,9 @@ public class SceneObject : MonoBehaviour
     /// <param name="additionalTransform">Дополнительный объект, который может быть использован для трансформации модели.</param>
     public void Initialize(BoxCollider collider, ITransformable transformable, Transform additionalTransform)
     {
+        var renderers = GetComponentsInChildren<MeshRenderer>();
+        _materials = renderers.Select(x => x.material).ToArray();
+
         _collider = collider;
         TransformOnScene = transformable;
         AdditionalTransform = additionalTransform;
@@ -132,8 +135,16 @@ public class SceneObject : MonoBehaviour
     {
         IsStable = TransformOnScene.IsStable;
         ObjectsHierarchy.UpdatePanel(this);
-        foreach(var material in _materials)
-            material.SetColor("_EmissionColor", IsStable ? Color.black : Constants.Instance.ObjectWarningHighlight);
+        ChangeLayerInChildren(transform, IsStable ? Constants.Instance.StableLayer : Constants.Instance.UnstableLayer);
+    }
+
+    private void ChangeLayerInChildren(Transform parent, int layer)
+    {
+        foreach(Transform child in parent)
+        {
+            child.gameObject.layer = layer;
+            ChangeLayerInChildren(child, layer);
+        }
     }
 
     /// <summary>

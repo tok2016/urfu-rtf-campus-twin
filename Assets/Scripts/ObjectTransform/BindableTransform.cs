@@ -84,7 +84,6 @@ public class BindableTransform : ITransformable
         _prevRotation = _transform.rotation;
 
         _binding.Binded += OnBind;
-
         Object.CheckStability();
     }
 

@@ -48,6 +48,7 @@ public class ObjectPicker : MonoBehaviour
     {
         ObjectBuffer.ObjectPasted += OnObjectPasted;
         ObjectBuffer.ObjectDeleted += OnObjectDeleted;
+        ObjectsHierarchy.ObjectSelected += OnObjectSelected;
     }
 
     /// <summary>
@@ -132,6 +133,12 @@ public class ObjectPicker : MonoBehaviour
         SelectedObject = null;
     }
 
+    private void OnObjectSelected(SceneObject objectToSelect)
+    {
+        SelectedObject = objectToSelect;
+        SelectCurrentObject();
+    }
+
     /// <summary>
     /// Отпускает выбранный объект и удаляет ссылку на него.
     /// </summary>
@@ -164,5 +171,6 @@ public class ObjectPicker : MonoBehaviour
     {
         ObjectBuffer.ObjectPasted -= OnObjectPasted;
         ObjectBuffer.ObjectDeleted -= OnObjectDeleted;
+        ObjectsHierarchy.ObjectSelected -= OnObjectSelected;
     }
 }

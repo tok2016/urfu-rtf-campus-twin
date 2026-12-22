@@ -19,7 +19,7 @@ namespace RuntimeModelImport
         /// <summary>Вертикальная ось исходника: false — Y-up (стандарт OBJ), true — Z-up (часть экспортов 3ds Max).</summary>
         public bool ZUp { get; set; }
 
-        public Action<GameObject> Loaded;
+        public Action<GameObject, string> Loaded;
         public Action<string> Failed;
 
         private void Awake()
@@ -99,7 +99,9 @@ namespace RuntimeModelImport
                     UnityPropertyRemap.Apply(material);
 
             CleanupLoader();
-            Loaded?.Invoke(loadedObject);
+
+            Debug.Log(objectName);
+            Loaded?.Invoke(loadedObject, objectName);
         }
 
         private void OnModelError(string errorMessage)

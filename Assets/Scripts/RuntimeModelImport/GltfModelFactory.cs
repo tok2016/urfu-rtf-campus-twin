@@ -14,7 +14,7 @@ namespace RuntimeModelImport
         public bool IsBusy { get; private set; }
         public string LastError { get; private set; }
 
-        public Action<GameObject> Loaded;
+        public Action<GameObject, string> Loaded;
         public Action<string> Failed;
 
         public void Import(string path, string objectName, Transform parent)
@@ -63,7 +63,7 @@ namespace RuntimeModelImport
                 root.AddComponent<GltfLifetime>().Attach(gltf);
 
                 IsBusy = false;
-                Loaded?.Invoke(root);
+                Loaded?.Invoke(root, path);
             }
             catch (Exception exception)
             {

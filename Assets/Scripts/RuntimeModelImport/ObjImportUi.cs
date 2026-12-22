@@ -35,8 +35,8 @@ namespace RuntimeModelImport
         [Tooltip("Слои поверхностей по умолчанию, если в настройках не выбран ни один тип")]
         [SerializeField] private LayerMask surfaceLayers = 1 << 15;
 
-        private ObjModelFactory _objFactory;
-        private GltfModelFactory _gltfFactory;
+        public ObjModelFactory ObjFactory { get; private set; }
+        public GltfModelFactory GltfFactory { get; private set;  }
         private ImportUiView _view;
 
         private GameObject _lastImported;
@@ -61,26 +61,18 @@ namespace RuntimeModelImport
 
         private void Awake()
         {
-            _objFactory = GetComponent<ObjModelFactory>();
-            if (_objFactory == null)
-                _objFactory = gameObject.AddComponent<ObjModelFactory>();
+            ObjFactory = GetComponent<ObjModelFactory>();
+            if (ObjFactory == null)
+                ObjFactory = gameObject.AddComponent<ObjModelFactory>();
 
-            _gltfFactory = GetComponent<GltfModelFactory>();
-            if (_gltfFactory == null)
-                _gltfFactory = gameObject.AddComponent<GltfModelFactory>();
-
-            _objFactory.Loaded += OnLoaded;
-            _objFactory.Failed += OnFailed;
-            _gltfFactory.Loaded += OnLoaded;
-            _gltfFactory.Failed += OnFailed;
-
-            CreateView();
+            GltfFactory = GetComponent<GltfModelFactory>();
+            if (GltfFactory == null)
+                GltfFactory = gameObject.AddComponent<GltfModelFactory>();
         }
 
         private void Start()
         {
-            RefreshLibrary();
-            UpdateBusyState();
+            
         }
 
         private void Update()
@@ -90,15 +82,15 @@ namespace RuntimeModelImport
 
         private void OnDestroy()
         {
-            if (_objFactory != null)
+            if (ObjFactory != null)
             {
-                _objFactory.Loaded -= OnLoaded;
-                _objFactory.Failed -= OnFailed;
+                ObjFactory.Loaded -= OnLoaded;
+                ObjFactory.Failed -= OnFailed;
             }
-            if (_gltfFactory != null)
+            if (GltfFactory != null)
             {
-                _gltfFactory.Loaded -= OnLoaded;
-                _gltfFactory.Failed -= OnFailed;
+                GltfFactory.Loaded -= OnLoaded;
+                GltfFactory.Failed -= OnFailed;
             }
 
             if (_view != null)
@@ -107,7 +99,41 @@ namespace RuntimeModelImport
             DeletePendingStorage();
         }
 
-        private bool IsBusy => _objFactory.IsBusy || _gltfFactory.IsBusy;
+        public void Enable()
+        {
+            ObjFactory.Loaded += OnLoaded;
+            ObjFactory.Failed += OnFailed;
+            GltfFactory.Loaded += OnLoaded;
+            GltfFactory.Failed += OnFailed;
+
+            CreateView();
+
+            RefreshLibrary();
+            UpdateBusyState();
+
+            gameObject.SetActive(true);
+        }
+
+        public void Disable()
+        {
+            if (ObjFactory != null)
+            {
+                ObjFactory.Loaded -= OnLoaded;
+                ObjFactory.Failed -= OnFailed;
+            }
+            if (GltfFactory != null)
+            {
+                GltfFactory.Loaded -= OnLoaded;
+                GltfFactory.Failed -= OnFailed;
+            }
+
+            if (_view)
+                _view.gameObject.SetActive(false);
+
+            gameObject.SetActive(false);
+        }
+
+        private bool IsBusy => ObjFactory.IsBusy || GltfFactory.IsBusy;
 
         private void CreateView()
         {
@@ -248,22 +274,22 @@ namespace RuntimeModelImport
 
             if (extension == ".obj")
             {
-                _objFactory.ZUp = objIsZUp;
-                _objFactory.Import(savedPath, name, null);
+                ObjFactory.ZUp = objIsZUp;
+                ObjFactory.Import(savedPath, name, null);
             }
             else
             {
-                _gltfFactory.Import(savedPath, name, null);
+                GltfFactory.Import(savedPath, name, null);
             }
         }
 
-        private void OnLoaded(GameObject model)
+        private void OnLoaded(GameObject model, string path)
         {
             if (_libraryPlacement != null)
             {
                 PendingLibraryLoad placement = _libraryPlacement;
                 _libraryPlacement = null;
-                SpawnLibraryAsset(model, placement);
+                SpawnLibraryAsset(model, placement, path);
                 return;
             }
 
@@ -283,14 +309,16 @@ namespace RuntimeModelImport
             if (initialLayers.value == 0)
                 initialLayers = surfaceLayers;
 
-            GameObject asset = ImportedAssetBuilder.Wrap(model, _settings.name, initialLayers, out string error);
-            if (asset == null)
+            var sceneObject = ImportedAssetBuilder.Wrap(model, _settings.name, initialLayers, out string error, path);
+            if (sceneObject == null)
             {
                 Destroy(model);
                 DeletePendingStorage();
                 OnFailed($"не удалось собрать объект: {error}");
                 return;
             }
+
+            var asset = sceneObject.gameObject;
 
             _previewAsset = asset;
             ImportedAssetBuilder.ApplySettings(asset, _settings);
@@ -394,12 +422,12 @@ namespace RuntimeModelImport
 
             if (extension == ".obj")
             {
-                _objFactory.ZUp = objIsZUp;
-                _objFactory.Import(saved.ModelPath, _settings.name, null);
+                ObjFactory.ZUp = objIsZUp;
+                ObjFactory.Import(saved.ModelPath, _settings.name, null);
             }
             else
             {
-                _gltfFactory.Import(saved.ModelPath, _settings.name, null);
+                GltfFactory.Import(saved.ModelPath, _settings.name, null);
             }
         }
 
@@ -437,16 +465,16 @@ namespace RuntimeModelImport
 
             if (extension == ".obj")
             {
-                _objFactory.ZUp = objIsZUp;
-                _objFactory.Import(saved.ModelPath, saved.Settings.name, null);
+                ObjFactory.ZUp = objIsZUp;
+                ObjFactory.Import(saved.ModelPath, saved.Settings.name, null);
             }
             else
             {
-                _gltfFactory.Import(saved.ModelPath, saved.Settings.name, null);
+                GltfFactory.Import(saved.ModelPath, saved.Settings.name, null);
             }
         }
 
-        private void SpawnLibraryAsset(GameObject model, PendingLibraryLoad placement)
+        private void SpawnLibraryAsset(GameObject model, PendingLibraryLoad placement, string modelPath)
         {
             if (model == null)
             {
@@ -459,13 +487,15 @@ namespace RuntimeModelImport
             if (layers.value == 0)
                 layers = surfaceLayers;
 
-            GameObject asset = ImportedAssetBuilder.Wrap(model, settings.name, layers, out string error);
-            if (asset == null)
+            var sceneObject = ImportedAssetBuilder.Wrap(model, settings.name, layers, out string error, modelPath);
+            if (sceneObject == null)
             {
                 Destroy(model);
                 OnFailed($"не удалось собрать объект: {error}");
                 return;
             }
+
+            var asset = sceneObject.gameObject;
 
             ImportedAssetBuilder.ApplySettings(asset, settings);
             ModelSpawn.PlaceOnSurfaceOrInFront(asset, spawnDistance, floorOffsetBelowCamera, layers);

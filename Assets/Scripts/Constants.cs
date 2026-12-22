@@ -17,6 +17,9 @@ public class Constants : ScriptableObject
 
     public LayerMask HandlersLayers;
 
+    public int StableLayer;
+    public int UnstableLayer;
+
     private static Constants _instance;
 
     public static Constants Instance

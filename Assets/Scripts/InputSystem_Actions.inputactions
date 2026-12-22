@@ -60,7 +60,7 @@
                     "name": "Jump",
                     "type": "Button",
                     "id": "f1ba0d36-48eb-4cd5-b651-1c94a6531f70",
-                    "expectedControlType": "",
+                    "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false,
@@ -247,9 +247,9 @@
                     "priority": 0
                 },
                 {
-                    "name": "Save",
+                    "name": "OpenAdminPanel",
                     "type": "Button",
-                    "id": "6abc146c-1165-4acc-844b-b74443c27f43",
+                    "id": "6f3c74b3-05e5-4e2e-b27f-17fd07d39ab4",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -1018,37 +1018,15 @@
                     "isPartOfComposite": false
                 },
                 {
-                    "name": "One Modifier",
-                    "id": "aa9d7ed9-6ee1-4c91-98e2-ae641c0cd847",
-                    "path": "OneModifier",
-                    "interactions": "",
+                    "name": "",
+                    "id": "6f7ba692-1a20-4f8b-9eb5-01e985b7051c",
+                    "path": "<Keyboard>/o",
+                    "interactions": "Press",
                     "processors": "",
-                    "groups": "",
-                    "action": "Save",
-                    "isComposite": true,
+                    "groups": ";Keyboard&Mouse",
+                    "action": "OpenAdminPanel",
+                    "isComposite": false,
                     "isPartOfComposite": false
-                },
-                {
-                    "name": "modifier",
-                    "id": "ce4b5854-5674-42e5-af4e-7c2608cdd478",
-                    "path": "<Keyboard>/ctrl",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse",
-                    "action": "Save",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
-                    "name": "binding",
-                    "id": "4b1f027d-0cd3-4ddd-8a02-b33095493eea",
-                    "path": "<Keyboard>/s",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse",
-                    "action": "Save",
-                    "isComposite": false,
-                    "isPartOfComposite": true
                 }
             ]
         },

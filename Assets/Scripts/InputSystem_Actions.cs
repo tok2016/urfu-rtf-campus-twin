@@ -146,7 +146,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""name"": ""Jump"",
                     ""type"": ""Button"",
                     ""id"": ""f1ba0d36-48eb-4cd5-b651-1c94a6531f70"",
-                    ""expectedControlType"": """",
+                    ""expectedControlType"": ""Button"",
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false,
@@ -333,9 +333,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""Save"",
+                    ""name"": ""OpenAdminPanel"",
                     ""type"": ""Button"",
-                    ""id"": ""6abc146c-1165-4acc-844b-b74443c27f43"",
+                    ""id"": ""6f3c74b3-05e5-4e2e-b27f-17fd07d39ab4"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -1104,37 +1104,15 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""isPartOfComposite"": false
                 },
                 {
-                    ""name"": ""One Modifier"",
-                    ""id"": ""aa9d7ed9-6ee1-4c91-98e2-ae641c0cd847"",
-                    ""path"": ""OneModifier"",
-                    ""interactions"": """",
+                    ""name"": """",
+                    ""id"": ""6f7ba692-1a20-4f8b-9eb5-01e985b7051c"",
+                    ""path"": ""<Keyboard>/o"",
+                    ""interactions"": ""Press"",
                     ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Save"",
-                    ""isComposite"": true,
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""OpenAdminPanel"",
+                    ""isComposite"": false,
                     ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": ""modifier"",
-                    ""id"": ""ce4b5854-5674-42e5-af4e-7c2608cdd478"",
-                    ""path"": ""<Keyboard>/ctrl"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": "";Keyboard&Mouse"",
-                    ""action"": ""Save"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": true
-                },
-                {
-                    ""name"": ""binding"",
-                    ""id"": ""4b1f027d-0cd3-4ddd-8a02-b33095493eea"",
-                    ""path"": ""<Keyboard>/s"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": "";Keyboard&Mouse"",
-                    ""action"": ""Save"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": true
                 }
             ]
         },
@@ -1754,7 +1732,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         m_Player_UndoEditor = m_Player.FindAction("UndoEditor", throwIfNotFound: true);
         m_Player_RedoEditor = m_Player.FindAction("RedoEditor", throwIfNotFound: true);
         m_Player_ContextMenu = m_Player.FindAction("ContextMenu", throwIfNotFound: true);
-        m_Player_Save = m_Player.FindAction("Save", throwIfNotFound: true);
+        m_Player_OpenAdminPanel = m_Player.FindAction("OpenAdminPanel", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1872,7 +1850,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_UndoEditor;
     private readonly InputAction m_Player_RedoEditor;
     private readonly InputAction m_Player_ContextMenu;
-    private readonly InputAction m_Player_Save;
+    private readonly InputAction m_Player_OpenAdminPanel;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1981,9 +1959,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @ContextMenu => m_Wrapper.m_Player_ContextMenu;
         /// <summary>
-        /// Provides access to the underlying input action "Player/Save".
+        /// Provides access to the underlying input action "Player/OpenAdminPanel".
         /// </summary>
-        public InputAction @Save => m_Wrapper.m_Player_Save;
+        public InputAction @OpenAdminPanel => m_Wrapper.m_Player_OpenAdminPanel;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -2082,9 +2060,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @ContextMenu.started += instance.OnContextMenu;
             @ContextMenu.performed += instance.OnContextMenu;
             @ContextMenu.canceled += instance.OnContextMenu;
-            @Save.started += instance.OnSave;
-            @Save.performed += instance.OnSave;
-            @Save.canceled += instance.OnSave;
+            @OpenAdminPanel.started += instance.OnOpenAdminPanel;
+            @OpenAdminPanel.performed += instance.OnOpenAdminPanel;
+            @OpenAdminPanel.canceled += instance.OnOpenAdminPanel;
         }
 
         /// <summary>
@@ -2168,9 +2146,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @ContextMenu.started -= instance.OnContextMenu;
             @ContextMenu.performed -= instance.OnContextMenu;
             @ContextMenu.canceled -= instance.OnContextMenu;
-            @Save.started -= instance.OnSave;
-            @Save.performed -= instance.OnSave;
-            @Save.canceled -= instance.OnSave;
+            @OpenAdminPanel.started -= instance.OnOpenAdminPanel;
+            @OpenAdminPanel.performed -= instance.OnOpenAdminPanel;
+            @OpenAdminPanel.canceled -= instance.OnOpenAdminPanel;
         }
 
         /// <summary>
@@ -2640,12 +2618,12 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnContextMenu(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "Save" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "OpenAdminPanel" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnSave(InputAction.CallbackContext context);
+        void OnOpenAdminPanel(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

@@ -1409,6 +1409,8 @@ MonoBehaviour:
   userDatabase: {fileID: 11400000, guid: 7e48433bde863144198e2507f7d6676c, type: 2}
   enteredUsername: 
   enteredPassword: 
+  playerController: {fileID: 0}
+  loginMenu: {fileID: 2325322471275080093}
 --- !u!1 &8050119648379593170
 GameObject:
   m_ObjectHideFlags: 0

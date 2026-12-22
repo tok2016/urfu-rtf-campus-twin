@@ -40,7 +40,7 @@ namespace RuntimeModelImport
                 bool loaded = await gltf.LoadFile(path, new Uri(path));
                 if (!loaded)
                 {
-                    Fail(gltf, "не удалось разобрать файл");
+                    Fail(gltf, "не удалось разобрать файл (повреждён или сжат Draco/KTX2)");
                     return;
                 }
 
@@ -56,6 +56,8 @@ namespace RuntimeModelImport
                         Destroy(root);
                     return;
                 }
+
+                GltfMaterialConverter.Convert(root);
 
                 // Меши и материалы принадлежат GltfImport — освобождаем их вместе с моделью
                 root.AddComponent<GltfLifetime>().Attach(gltf);

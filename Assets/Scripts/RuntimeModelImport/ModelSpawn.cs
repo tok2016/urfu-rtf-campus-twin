@@ -29,6 +29,40 @@ namespace RuntimeModelImport
             root.position = position;
         }
 
+        /// <summary>
+        /// Ставит объект на поверхность под точкой перед камерой. Если поверхность не найдена,
+        /// используется прежнее размещение на уровне «пола» под камерой.
+        /// </summary>
+        public static bool PlaceOnSurfaceOrInFront(GameObject root, float distance, float floorOffset, LayerMask surfaceLayers)
+        {
+            Camera camera = Camera.main;
+            if (camera == null)
+                return false;
+
+            Vector3 origin = camera.transform.position + camera.transform.forward * distance;
+            RaycastHit hit;
+            bool found = Physics.Raycast(
+                camera.transform.position,
+                camera.transform.forward,
+                out hit,
+                1000f,
+                surfaceLayers,
+                QueryTriggerInteraction.Ignore);
+
+            if (!found)
+                found = Physics.Raycast(origin, Vector3.down, out hit, 100f, surfaceLayers, QueryTriggerInteraction.Ignore);
+
+            if (found)
+            {
+                root.transform.position = hit.point;
+                root.transform.rotation = Quaternion.FromToRotation(Vector3.up, hit.normal);
+                return true;
+            }
+
+            PlaceInFrontOfCamera(root, distance, floorOffset);
+            return false;
+        }
+
         public static int CountVertices(GameObject root)
         {
             int count = 0;

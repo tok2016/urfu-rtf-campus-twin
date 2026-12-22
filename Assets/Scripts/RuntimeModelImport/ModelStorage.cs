@@ -25,25 +25,77 @@ namespace RuntimeModelImport
             "map_Kd", "map_Ka", "map_Ks", "map_d", "map_opacity", "map_bump", "bump", "refl", "map_Ns", "map_bump"
         };
 
-        public static string RootFolder => Path.Combine(Application.persistentDataPath, "ImportedModels");
+        public static string RootFolder => Path.Combine(Application.persistentDataPath, "ImportedAssets");
 
-        /// <summary>Сохраняет модель с зависимостями и возвращает путь к её копии.</summary>
+        /// <summary>Сохраняет модель с зависимостями в новую папку ассета и возвращает путь к её копии.</summary>
         public static string Save(string sourcePath)
         {
             string sourceDir = Path.GetDirectoryName(sourcePath);
-            string targetDir = Path.Combine(RootFolder, Sanitize(Path.GetFileNameWithoutExtension(sourcePath)));
+            string targetDir = CreateUniqueDirectory(Sanitize(Path.GetFileNameWithoutExtension(sourcePath)));
             Directory.CreateDirectory(targetDir);
 
-            string target = Path.Combine(targetDir, Path.GetFileName(sourcePath));
-            File.Copy(sourcePath, target, true);
+            try
+            {
+                string target = Path.Combine(targetDir, Path.GetFileName(sourcePath));
+                File.Copy(sourcePath, target, true);
 
-            string extension = Path.GetExtension(sourcePath).ToLowerInvariant();
-            if (extension == ".obj")
-                CopyObjDependencies(sourcePath, sourceDir, targetDir);
-            else if (extension == ".gltf")
-                CopyGltfDependencies(sourcePath, sourceDir, targetDir);
+                string extension = Path.GetExtension(sourcePath).ToLowerInvariant();
+                if (extension == ".obj")
+                    CopyObjDependencies(sourcePath, sourceDir, targetDir);
+                else if (extension == ".gltf")
+                    CopyGltfDependencies(sourcePath, sourceDir, targetDir);
 
-            return target;
+                return target;
+            }
+            catch
+            {
+                try
+                {
+                    Directory.Delete(targetDir, true);
+                }
+                catch
+                {
+                }
+                throw;
+            }
+        }
+
+        /// <summary>Удаляет папку ассета, созданную до подтверждения импорта.</summary>
+        public static void DeleteSaved(string savedModelPath)
+        {
+            if (string.IsNullOrEmpty(savedModelPath))
+                return;
+
+            string directory = Path.GetDirectoryName(savedModelPath);
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+                return;
+
+            string root = Path.GetFullPath(RootFolder);
+            string full = Path.GetFullPath(directory);
+            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            try
+            {
+                Directory.Delete(full, true);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[{nameof(ModelStorage)}] не удалось удалить {full}: {exception.Message}");
+            }
+        }
+
+        private static string CreateUniqueDirectory(string baseName)
+        {
+            string candidate = Path.Combine(RootFolder, baseName);
+            int suffix = 2;
+            while (Directory.Exists(candidate))
+            {
+                candidate = Path.Combine(RootFolder, baseName + "_" + suffix);
+                suffix++;
+            }
+
+            return candidate;
         }
 
         private static void CopyObjDependencies(string objPath, string sourceDir, string targetDir)

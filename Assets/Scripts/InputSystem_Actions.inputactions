@@ -245,6 +245,16 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "OpenAdminPanel",
+                    "type": "Button",
+                    "id": "6f3c74b3-05e5-4e2e-b27f-17fd07d39ab4",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -1004,6 +1014,17 @@
                     "processors": "",
                     "groups": ";Touch",
                     "action": "ContextMenu",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6f7ba692-1a20-4f8b-9eb5-01e985b7051c",
+                    "path": "<Keyboard>/o",
+                    "interactions": "Press",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "OpenAdminPanel",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

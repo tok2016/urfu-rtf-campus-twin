@@ -12,7 +12,11 @@ public class PlayerController : MonoBehaviour
     private InputAction moveAction;
     private InputAction jumpAction;
     private InputAction toggleFreFlyAction;
+    private InputAction openAdminPanel;
+    [SerializeField]private GameObject LoginMenu;
+    [SerializeField]private GameObject AdminMenu;
     private bool isFlying = false;
+    private UserRole role;
 
     void Awake()
     {
@@ -21,11 +25,13 @@ public class PlayerController : MonoBehaviour
         InputSystem_Actions InputSystem_Actions = new InputSystem_Actions();
         moveAction = InputSystem_Actions.FindAction("Move");
         jumpAction = InputSystem_Actions.FindAction("Jump");
+        openAdminPanel = InputSystem_Actions.FindAction("OpenAdminPanel");
         toggleFreFlyAction = InputSystem_Actions.FindAction("ToggleFreeFly");
 
         moveAction.Enable();
         jumpAction.Enable();
         toggleFreFlyAction.Enable();
+        openAdminPanel.Enable();
 
         moveAction.performed += OnMovePerformed;
         moveAction.canceled += OnMoveCanceled;
@@ -34,6 +40,8 @@ public class PlayerController : MonoBehaviour
         jumpAction.canceled += OnJumpCanceled;
 
         toggleFreFlyAction.performed += OnToggleFreFlyActionPerformed;
+
+        openAdminPanel.performed += onOpenAdminPanelPerformed;
     }
 
     void Update()
@@ -65,8 +73,11 @@ public class PlayerController : MonoBehaviour
 
     void Move(Vector2 moveInput)
     {
-        Vector3 movement = (rb.transform.forward * moveInput.y + rb.transform.right * moveInput.x) * moveSpeed;
-        rb.linearVelocity = new Vector3(movement.x, 0, movement.z);
+        if(!LoginMenu.activeSelf && !AdminMenu.activeSelf)
+        {
+            Vector3 movement = (rb.transform.forward * moveInput.y + rb.transform.right * moveInput.x) * moveSpeed;
+            rb.linearVelocity = new Vector3(movement.x, 0, movement.z);
+        }
     }
 
     void Jump()
@@ -101,6 +112,13 @@ public class PlayerController : MonoBehaviour
             moveAction.Enable();
     }
 
+    void onOpenAdminPanelPerformed(InputAction.CallbackContext context)
+    {
+        if(!LoginMenu.activeSelf && role.Equals(UserRole.Admin))
+            AdminMenu.SetActive(!AdminMenu.activeSelf);
+    }
+
+
     void OnDestroy()
     {
         moveAction.performed -= OnMovePerformed;
@@ -111,5 +129,9 @@ public class PlayerController : MonoBehaviour
 
         moveAction.Disable();
         jumpAction.Disable();
+    }
+    public void setRole(UserRole newRole)
+    {
+        role = newRole;
     }
 }

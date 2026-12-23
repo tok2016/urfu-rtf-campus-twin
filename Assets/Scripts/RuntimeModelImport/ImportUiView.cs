@@ -22,7 +22,8 @@ namespace RuntimeModelImport
     /// </summary>
     public class ImportUiView : MonoBehaviour
     {
-        private const float Margin = 8f;
+        private const float YMargin = 6f;
+        private const float XMargin = 170f;
         private const float PanelWidth = 244f;
         private const float FieldHeight = 24f;
         private const float CardHeight = 50f;
@@ -410,7 +411,7 @@ namespace RuntimeModelImport
             RectTransform rt = _libraryPanel;
             rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
-            rt.anchoredPosition = new Vector2(-Margin, -Margin);
+            rt.anchoredPosition = new Vector2(-XMargin, -YMargin);
             rt.sizeDelta = new Vector2(PanelWidth, 100f);
 
             VerticalLayoutGroup layout = rt.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -588,7 +589,7 @@ namespace RuntimeModelImport
             _collapsedButton = (RectTransform)button.transform;
             _collapsedButton.anchorMin = _collapsedButton.anchorMax = new Vector2(1f, 1f);
             _collapsedButton.pivot = new Vector2(1f, 1f);
-            _collapsedButton.anchoredPosition = new Vector2(-Margin, -Margin);
+            _collapsedButton.anchoredPosition = new Vector2(-XMargin, -YMargin);
             _collapsedButton.sizeDelta = new Vector2(40f, 40f);
 
             RectTransform iconRt = NewRect("Icon", _collapsedButton);
@@ -618,7 +619,7 @@ namespace RuntimeModelImport
             RectTransform rt = _settingsPanel;
             rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
-            rt.anchoredPosition = new Vector2(-Margin, -Margin);
+            rt.anchoredPosition = new Vector2(-XMargin, -YMargin);
             rt.sizeDelta = new Vector2(PanelWidth, 100f);
 
             VerticalLayoutGroup layout = rt.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -1105,7 +1106,7 @@ namespace RuntimeModelImport
                 return;
 
             const float fixedHeight = 101f;
-            float available = Mathf.Max(120f, _root.rect.height - Margin * 2f);
+            float available = Mathf.Max(120f, _root.rect.height - YMargin * 2f);
             LayoutRebuilder.ForceRebuildLayoutImmediate(_settingsContent);
             float contentHeight = _settingsContent.rect.height;
             if (contentHeight <= 0f)
@@ -1253,7 +1254,7 @@ namespace RuntimeModelImport
             _toastContainer.anchorMin = new Vector2(0.5f, 1f);
             _toastContainer.anchorMax = new Vector2(0.5f, 1f);
             _toastContainer.pivot = new Vector2(0.5f, 1f);
-            _toastContainer.anchoredPosition = new Vector2(0f, -Margin - 2f);
+            _toastContainer.anchoredPosition = new Vector2(0f, -YMargin - 2f);
             _toastContainer.sizeDelta = new Vector2(ToastWidth, 0f);
 
             VerticalLayoutGroup layout = _toastContainer.gameObject.AddComponent<VerticalLayoutGroup>();

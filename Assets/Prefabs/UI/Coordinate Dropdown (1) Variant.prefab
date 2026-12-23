@@ -168,6 +168,26 @@ PrefabInstance:
       propertyPath: m_Name
       value: Coordinate Dropdown (1) Variant
       objectReference: {fileID: 0}
+    - target: {fileID: 6111229881732794308, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6111229881732794308, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6111229881732794308, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -17
+      objectReference: {fileID: 0}
+    - target: {fileID: 6841782154648583529, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7192374710893763697, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
+      propertyPath: m_fontSize
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 7192374710893763697, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
       propertyPath: m_fontColor.b
       value: 1
@@ -181,8 +201,20 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7192374710893763697, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 7192374710893763697, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4294967295
+      objectReference: {fileID: 0}
+    - target: {fileID: 8462510756545490627, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8462510756545490627, guid: 9adb772500df7174eb262ecc0a381ac0, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

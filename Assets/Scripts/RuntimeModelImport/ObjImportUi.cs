@@ -106,7 +106,8 @@ namespace RuntimeModelImport
             GltfFactory.Loaded += OnLoaded;
             GltfFactory.Failed += OnFailed;
 
-            CreateView();
+            if(ObjectLoader.Editor)
+                CreateView();
 
             RefreshLibrary();
             UpdateBusyState();

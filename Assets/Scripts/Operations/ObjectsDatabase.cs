@@ -9,6 +9,7 @@ public class ObjectsDatabase : ScriptableObject
     public class ObjectData
     {
         public string Name;
+        public string BuiltInName;
         public string ModelPath;
         public Vector3 GlobalPosition, ModelPosition;
         public Vector3 GlobalRotation, InnerRotation;

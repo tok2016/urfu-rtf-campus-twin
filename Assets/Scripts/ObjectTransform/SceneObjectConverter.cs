@@ -13,6 +13,11 @@ public class SceneObjectConverter : MonoBehaviour
 
     private void Start()
     {
+        BuiltInObjectsManager.AddConverter(this);
+    }
+
+    public void ConvertToSceneObject(ObjectsDatabase.ObjectData objectData)
+    {
         if (_collider == null) return;
 
         var worldPosition = transform.position;
@@ -54,7 +59,25 @@ public class SceneObjectConverter : MonoBehaviour
 
         var sceneObject = root.AddComponent<SceneObject>();
 
-        sceneObject.Initialize(collider, _surfaceLayers, -_collider.center, "");
+        if (objectData != null)
+        {
+            sceneObject.transform.position = objectData.GlobalPosition;
+            sceneObject.transform.eulerAngles = objectData.GlobalRotation;
+            sceneObject.transform.localScale = Vector3.one * objectData.Scale;
+
+            sceneObject.Name = objectData.Name;
+
+            bindingObject.transform.localEulerAngles = objectData.InnerRotation;
+            content.transform.localPosition = objectData.ModelPosition;
+
+            sceneObject.Initialize(collider, objectData.SurfaceLayersMask, -_collider.center, "");
+        }
+        else
+        {
+            sceneObject.Initialize(collider, _surfaceLayers, -_collider.center, "");
+        }
+
+        sceneObject.BuiltInName = gameObject.name;
         sceneObject.gameObject.SetActive(true);
     }
 

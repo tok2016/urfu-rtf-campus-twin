@@ -3,7 +3,7 @@ using System.IO;
 using System.Collections.Generic;
 using UnityEngine;
 using System.Threading.Tasks;
-using RuntimeModelImport;
+using System.Linq;
 
 public static class ObjectLoader
 {
@@ -13,9 +13,12 @@ public static class ObjectLoader
         public List<ObjectsDatabase.ObjectData> objects;
     }
 
+    public static bool Editor { get; set; }
     private static string FilePath => Path.Combine(Application.persistentDataPath, "Scene.json");
-    public static event Action<ObjectsDatabase.ObjectData> ObjectDataLoaded;
+    public static event Action<ObjectsDatabase.ObjectData> ImportedObjectDataLoaded;
     public static event Action Emptied;
+
+    private readonly static Dictionary<string, ObjectsDatabase.ObjectData> s_BuiltInObjects = new();
 
     public static async Task Load()
     {
@@ -28,11 +31,18 @@ public static class ObjectLoader
 
             Debug.Log(sceneJson);
 
-            if (objectsList == null || objectsList.objects == null || objectsList.objects.Count == 0)
+            if (objectsList == null || objectsList.objects == null || objectsList.objects.Where(obj => !string.IsNullOrWhiteSpace(obj.ModelPath)).ToArray().Length == 0)
                 Emptied?.Invoke();
 
             foreach (var objData in objectsList.objects)
-                ObjectDataLoaded?.Invoke(objData);
+            {
+                if(!string.IsNullOrWhiteSpace(objData.ModelPath))
+                    ImportedObjectDataLoaded?.Invoke(objData);
+                else if(!string.IsNullOrWhiteSpace(objData.BuiltInName) && !s_BuiltInObjects.ContainsKey(objData.BuiltInName))
+                    s_BuiltInObjects.Add(objData.BuiltInName, objData);
+            }
+
+            BuiltInObjectsManager.ConvertAll();
         }
     }
 
@@ -42,9 +52,6 @@ public static class ObjectLoader
 
         foreach (var sceneObject in sceneObjects)
         {
-            if (string.IsNullOrWhiteSpace(sceneObject.ModelPath))
-                continue;
-
             var bindingObject = sceneObject.AdditionalTransform;
             var model = bindingObject ? bindingObject.GetChild(0) : null;
 
@@ -56,6 +63,7 @@ public static class ObjectLoader
             var data = new ObjectsDatabase.ObjectData
             {
                 Name = sceneObject.Name,
+                BuiltInName = sceneObject.BuiltInName,
                 ModelPath = sceneObject.ModelPath,
                 GlobalPosition = sceneObject.TransformOnScene.Position,
                 GlobalRotation = sceneObject.TransformOnScene.Rotation.eulerAngles,
@@ -71,5 +79,12 @@ public static class ObjectLoader
         var sceneObjectsJson = new ObjectsJsonData { objects = objectsData };
         var json = JsonUtility.ToJson(sceneObjectsJson);
         await File.WriteAllTextAsync(FilePath, json);
+    }
+
+    public static ObjectsDatabase.ObjectData FindBuiltInObjectData(string builtInName)
+    {
+        if(s_BuiltInObjects.ContainsKey(builtInName))
+            return s_BuiltInObjects[builtInName];
+        return null;
     }
 }

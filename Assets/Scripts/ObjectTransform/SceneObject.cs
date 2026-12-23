@@ -1,6 +1,4 @@
-using RuntimeModelImport;
 using System;
-using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -45,6 +43,17 @@ public class SceneObject : MonoBehaviour
 
     private Vector3 _shift = Vector3.zero;
     public Vector3 ModelShift => _shift;
+
+
+    private string _builtInName = "";
+    public string BuiltInName
+    {
+        get => _builtInName;
+        set
+        {
+            _builtInName = value;
+        }
+    }
 
 
     [SerializeField] private LayerMask _surfaceLayers;
@@ -146,9 +155,12 @@ public class SceneObject : MonoBehaviour
     /// </summary>
     public void CheckStability()
     {
-        IsStable = TransformOnScene.IsStable;
-        ObjectsHierarchy.UpdatePanel(this);
-        ChangeChildrenLayer(transform, IsStable ? Constants.Instance.StableLayer : Constants.Instance.UnstableLayer);
+        if (ObjectLoader.Editor)
+        {
+            IsStable = TransformOnScene.IsStable;
+            ObjectsHierarchy.UpdatePanel(this);
+            ChangeChildrenLayer(transform, IsStable ? Constants.Instance.StableLayer : Constants.Instance.UnstableLayer);
+        }
     }
 
     private void ChangeChildrenLayer(Transform parent, int layer)

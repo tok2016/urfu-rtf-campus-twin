@@ -24,11 +24,6 @@ public class SceneObject : MonoBehaviour
         } 
     }
 
-    private SavedAsset _asset;
-
-    /// <value>Ассет, от которого образован объект.</value>
-    public SavedAsset Asset => _asset;
-
 
     private string _modelPath;
     public string ModelPath => _modelPath;
@@ -48,17 +43,16 @@ public class SceneObject : MonoBehaviour
     public Transform AdditionalTransform => _additionalTransform;
 
 
+    private Vector3 _shift = Vector3.zero;
+    public Vector3 ModelShift => _shift;
+
+
     [SerializeField] private LayerMask _surfaceLayers;
     [SerializeField] private BoxCollider _collider;
     public BoxCollider Collider => _collider;
 
-    private Material[] _materials;
-
     private void Awake()
     {
-        var renderers = GetComponentsInChildren<MeshRenderer>();
-        _materials = renderers.Select(x => x.material).ToArray();
-
         //Временная мера. Все назначения должны идти через Initialize.
         _additionalTransform = transform.GetChild(0);
         var binding = new Binding(AdditionalTransform, transform, AdditionalTransform.GetChild(0), _collider, this, _surfaceLayers);
@@ -82,6 +76,16 @@ public class SceneObject : MonoBehaviour
 
         ObjectsHierarchy.AddObject(this);
     }
+
+    
+    public void Initialize(BoxCollider collider, LayerMask surfaceLayers, Vector3 shift, string modelPath)
+    {
+        _collider = collider;
+        _modelPath = modelPath;
+        _surfaceLayers = surfaceLayers;
+        _shift = shift;
+    }
+
 
     private void OnEnable()
     {
@@ -160,5 +164,14 @@ public class SceneObject : MonoBehaviour
     public void OnSelect()
     {
         Selected?.Invoke();
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (_collider && AdditionalTransform) 
+        {
+            Gizmos.color = Color.magenta;
+            Gizmos.DrawRay(new Vector3(-16.69f, 0.37f, -6.09f), -transform.up);
+        }
     }
 }

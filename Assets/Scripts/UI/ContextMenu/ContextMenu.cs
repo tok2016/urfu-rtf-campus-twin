@@ -15,6 +15,9 @@ public class ContextMenu : MonoBehaviour
 
     public static event Action<Vector2> Opened, Closed;
 
+    private float _timer = 0;
+    private float _maxTimeToOpen = 1;
+
     private void Start()
     {
         transform.position = new Vector2(-1000, -1000);
@@ -23,11 +26,18 @@ public class ContextMenu : MonoBehaviour
 
     private void Update()
     {
-        if (_openInput.action.WasReleasedThisFrame())
-            Open();
-
-        if (_closeInput.action.WasReleasedThisFrame())
+        if (_closeInput.action.WasReleasedThisFrame() || _openInput.action.WasPressedThisFrame())
             Close();
+
+        if (_openInput.action.IsPressed())
+            _timer += Time.deltaTime;
+
+        if (_openInput.action.WasReleasedThisFrame())
+        {
+            if(_timer <= _maxTimeToOpen)
+                Open();
+            _timer = 0;
+        }
     }
 
     /// <summary>

@@ -42,6 +42,9 @@ public static class ObjectLoader
 
         foreach (var sceneObject in sceneObjects)
         {
+            if (string.IsNullOrWhiteSpace(sceneObject.ModelPath))
+                continue;
+
             var bindingObject = sceneObject.AdditionalTransform;
             var model = bindingObject ? bindingObject.GetChild(0) : null;
 

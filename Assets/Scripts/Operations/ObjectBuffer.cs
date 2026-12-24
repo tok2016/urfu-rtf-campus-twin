@@ -138,6 +138,9 @@ public static class ObjectBuffer
         command.Undone += () => OnPasteCancel(copy);
         CommandBuffer.ExecuteCommand(command);
 
+        copy.ModelPath = objectToPaste.ModelPath;
+        copy.BuiltInName = objectToPaste.BuiltInName;
+
         ObjectPasted?.Invoke(copy);
 
         return copy;

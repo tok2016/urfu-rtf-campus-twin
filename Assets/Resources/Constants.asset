@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42493ff11efa05345a748bb942cc2354, type: 3}
   m_Name: Constants
   m_EditorClassIdentifier: Assembly-CSharp::Constants
-  MinObjectScale: 0.1
+  MinObjectScale: 0.01
   MaxObjectScale: 5
   InputNumberDigits: 4
   ObjectWarningHighlight: {r: 4, g: 0, b: 0, a: 0}

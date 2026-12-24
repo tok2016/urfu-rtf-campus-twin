@@ -24,7 +24,14 @@ public class SceneObject : MonoBehaviour
 
 
     private string _modelPath;
-    public string ModelPath => _modelPath;
+    public string ModelPath
+    {
+        get => _modelPath;
+        set
+        {
+            _modelPath = value;
+        }
+    }
 
     /// <value>Показан ли объект на сцене или нет.</value>
     public bool IsActive { get; private set; }
